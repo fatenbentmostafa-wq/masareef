@@ -1,0 +1,47 @@
+# مصاريف البيت — instructions for Claude
+
+The owner is Kareem ("الحج صاحب البيت"). Reply in **Egyptian Arabic**, short and friendly. He usually writes from his phone.
+
+## What this repo is
+- `index.html` — the whole app (single-file HTML/CSS/JS, RTL Arabic, dark emerald + gold theme). Firebase Auth + Firestore sync (project `masareef-elbeit`).
+- `sw.js` — service worker. **Bump `const VERSION = "vNN"` on every deploy** or phones keep the old copy.
+- `manifest.webmanifest`, icons — PWA bits.
+- `firestore.rules` — server rules (mirror of the app's permission model). Changing rules in the repo does NOT publish them; they must be pasted into the Firebase console (Kareem does it, or Chrome on his laptop).
+- `android-app/` — Capacitor shell. The APK loads `https://fatenbentmostafa-wq.github.io/masareef/` (`server.url`), so **web changes reach the Android app without a new APK**. Only native-plugin changes need a new APK build.
+
+## How to deploy (works from the phone — no laptop needed)
+GitHub is linked to Kareem's Claude account and the Claude GitHub App is installed on this repo.
+1. Attach the repo: `add_repo` owner `fatenbentmostafa-wq`, repo `masareef`, access `push`; then `git clone --depth 1 …`.
+2. Edit `index.html`, bump `VERSION` in `sw.js`.
+3. Syntax-check the inline scripts (extract `<script>` blocks without `src=` → `node --check`).
+4. Commit and push straight to `main` (`git -c push.negotiate=true push origin HEAD:main`). End commit messages with the attribution lines the session gives you.
+5. GitHub Pages deploys automatically. The sandbox can't open github.io, so verify with:
+   `gh api repos/fatenbentmostafa-wq/masareef/commits/<sha>/check-runs` → `deploy` = `success`.
+6. Tell Kareem to close the app fully and reopen it (twice if needed) to load the update.
+
+Keep the previous version easy to restore (git history). For a big visual change he may say "try it, and if I don't like it we go back".
+
+## How Kareem likes to work
+- If he says **"رد عليا قبل ما تعمل حاجة"** or **"ورّيني الشكل الأول"**: explain / show a mockup screenshot first, don't change anything until he agrees.
+- For UI work, show a real screenshot (Playwright, phone size 390px, dark theme) rather than describing it.
+- Test before deploying: serve the folder with `python3 -m http.server`, open with Playwright, seed data into `localStorage["house-budget-v2"]` (`{months:{"YYYY-MM":{income,items:[{id,name,cost,paid,sec,cid}]}},commits:[…],savings:[…],owed:[…]}`), fake the clock with `page.clock.install(...)` when dates matter.
+
+## Hard rules (he set these — never break them)
+- Never type passwords, keys or tokens for him, and never create accounts. He does that himself.
+- Don't control his computer. Don't touch his Desktop folder.
+- Keystore / signing files stay private with him.
+- The "secretly open users' camera/mic" feature was refused and stays refused. The allowed version: users capture/record themselves and send it to the admin.
+
+## Key concepts in index.html (search these names)
+- **Data**: `state.months["YYYY-MM"].items` (sections `basic` / `commit` / `external`, `cid` links an item to a commitment), `state.commits`, `state.savings`, `state.owed`. Every Firestore write goes through `schedule(key)` → `flush()`; `flushAll()` flushes pending ones.
+- **Roles**: admin / editor / viewer; `myRole()`, `isAdmin()`, `canSee(p)`, `canEditP(p)`, `PERM_ROWS`; CSS classes `hide-X` / `ro-X`. Server rules mirror this in `firestore.rules`.
+- **Preview as user** (admin only): `viewAs`, `enterPreview(email)`, `exitPreview()` — read-only; `schedule`/`flushAll`/`logEvent`/`recordLoc` are blocked while `viewAs` is set.
+- **Current month follows payday**: `PAYDAY()` (default 26, admin sets it in Settings → يوم القبض, stored in `house.payday`), `nowKey()` returns next month from payday on.
+- **Installments**: `paySchedule(c)` marks months paid from linked items, `pre` (paid before registering), `ahead` (money already paid covers more months) and `early` (total fully paid → the rest show «تم الدفع ✓»). `coveredIn(c,k)`, `stillDue(c,k)`, `commitStats(c)`. Current month is shown red/bold (`.pay .pm.now`).
+- **Home dashboard**: `renderDash()` (cards: month ring, sections, months trend, commitments, biggest items; each card has `data-go` to its page) + compact shortcut tiles `.grid6.mini`.
+- **Saving a month** («إدخال», `#saveMonth`) opens the summary on that month.
+- **App lock**: fingerprint / face / phone PIN. Native uses `@capgo/capacitor-native-biometric` with `allowedBiometryTypes:[3,4,5,7]` (7 = device PIN); web uses WebAuthn.
+- **Location log** for non-admin users is coarse (`enableHighAccuracy:false`) — high accuracy made one phone's Wi-Fi drop.
+
+## Also
+- Claude artifact preview copy of the app: `https://claude.ai/artifact/Bgp6e8gMw94BNh1ZMRcr8c` (read it before republishing from a new conversation).
