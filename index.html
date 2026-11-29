@@ -421,6 +421,71 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .dl-row .pc{color:var(--muted);font-variant-numeric:tabular-nums;min-width:30px;text-align:left}
 .linkbtn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--accent);font-weight:600;font-size:.85rem;padding:2px 0}
 .linkbtn svg.i{width:18px;height:18px}
+/* ---------- home dashboard ---------- */
+.dash{display:grid;gap:12px;margin-bottom:14px}
+.dcard{display:block;width:100%;text-align:right;background:linear-gradient(180deg,var(--paper2),var(--paper));border:1px solid var(--line);border-radius:20px;padding:16px;color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+.dcard:active{transform:scale(.99)}
+.dcard .dc-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px;font-weight:700;font-size:.95rem}
+.dcard .dc-h small{color:var(--muted);font-weight:400;font-size:.76rem;display:inline-flex;align-items:center;gap:2px}
+.dcard .dc-h small svg{width:14px;height:14px}
+.dhero{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;border-color:rgba(63,216,180,.35);background:radial-gradient(120% 120% at 100% 0%,rgba(63,216,180,.12),transparent 60%),linear-gradient(180deg,var(--paper2),var(--paper))}
+.dh-ring{--p:0;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;align-content:center;background:radial-gradient(closest-side,var(--paper) 76%,transparent 77%),conic-gradient(var(--rc,var(--accent)) calc(var(--p)*1%),var(--line) 0)}
+.dh-ring b{font-size:1.45rem;line-height:1}
+.dh-ring small{font-size:.68rem;color:var(--muted)}
+.dh-f{min-width:0}
+.dh-f>small{color:var(--muted);font-size:.8rem}
+.dh-f .big{display:block;font-size:1.55rem;margin:2px 0 8px;white-space:nowrap}
+.dh-row{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:.76rem;color:var(--muted)}
+.dh-row+.dh-row{margin-top:6px}
+.dh-row b{display:block;color:var(--ink);font-size:.9rem;white-space:nowrap}
+.dh-row b.pos{color:var(--paid)} .dh-row b.due{color:var(--due)} .dh-row b.neg{color:var(--neg)}
+.sbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line);gap:2px}
+.sbar i{display:block;height:100%}
+.slg{display:grid;gap:8px;margin-top:12px}
+.slg div{display:flex;align-items:center;gap:8px;font-size:.86rem}
+.slg i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.slg span{flex:1;color:var(--muted)}
+.slg em{font-style:normal;color:var(--muted);font-size:.74rem;min-width:34px;text-align:left}
+.trend{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:6px}
+.tcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;height:100%}
+.tbar{position:relative;flex:1;width:100%;max-width:38px;display:flex;align-items:flex-end}
+.tbar i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--t2),rgba(108,179,245,.35))}
+.tbar u{position:absolute;left:-3px;right:-3px;height:0;border-top:2px dashed var(--t6);text-decoration:none}
+.tcol.on .tbar i{background:linear-gradient(180deg,var(--accent),rgba(63,216,180,.35))}
+.tcol small{font-size:.68rem;color:var(--muted);white-space:nowrap}
+.tcol b{font-size:.66rem;color:var(--ink);font-weight:600;white-space:nowrap}
+.tcol.on small{color:var(--accent);font-weight:700}
+.tleg{display:flex;gap:14px;justify-content:center;margin-top:10px;font-size:.72rem;color:var(--muted)}
+.tleg span{display:inline-flex;align-items:center;gap:5px}
+.tleg i{display:inline-block;width:12px;height:8px;border-radius:2px;background:var(--t2)}
+.tleg u{display:inline-block;width:14px;border-top:2px dashed var(--t6)}
+.ckpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ckpi div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px;font-size:.7rem;color:var(--muted);min-width:0}
+.ckpi b{display:block;font-size:.86rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckpi b.pos{color:var(--paid)} .ckpi b.due{color:var(--due)}
+.crow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:.84rem}
+.crow:first-of-type{border-top:0}
+.crow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow em{font-style:normal;font-size:.74rem;color:var(--due)}
+.crow em.ok{color:var(--paid)}
+.crow .pb{grid-column:1/-1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.crow .pb i{display:block;height:100%;background:var(--t3);border-radius:99px}
+.crow.debt .pb i{background:var(--neg)}
+.titem{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:6px 0;font-size:.84rem}
+.titem span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.titem .pb{grid-column:1/-1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.titem .pb i{display:block;height:100%;border-radius:99px}
+.dempty{color:var(--muted);font-size:.82rem;margin:0}
+.grid6.mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid6.mini .g6{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:0;align-items:center;min-height:0;padding:10px 12px;border-radius:16px}
+.grid6.mini .g6 .g6-ic{grid-row:1/3;width:40px;height:40px;border-radius:12px;align-self:center}
+.grid6.mini .g6 .g6-ic svg.i{width:22px;height:22px}
+.grid6.mini .g6 b{font-size:.86rem;margin:0;align-self:end;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.grid6.mini .g6 .g6-v{font-size:.74rem;align-self:start;max-width:100%}
+.grid6.mini .g6 .g6-ch{display:none}
+.grid6.mini .g6.wide{grid-column:auto}
+.grid6.mini [data-go="months"],.grid6.mini [data-go="commits"],.grid6.mini [data-go="summary"]{display:none}
+#tileCapTxt{font-size:.68rem}
 .grid6{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .g6{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px 16px 16px;border-radius:20px;min-height:150px;background:linear-gradient(180deg,var(--paper2),var(--paper));border:1px solid var(--line);color:var(--ink);text-align:right;min-width:0}
 .g6 .g6-ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:var(--cs);color:var(--cc);align-self:center}
@@ -738,7 +803,8 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
       </div>
     </div>
 
-    <div class="grid6">
+    <div class="dash" id="dash"></div>
+    <div class="grid6 mini">
       <button type="button" class="g6 c-mint" data-go="month"><span class="g6-ic"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M15 13.5h2.5"/></svg></span><b>المصاريف</b><span class="g6-v" id="g6Month"></span><svg class="i g6-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <button type="button" class="g6 c-blue" data-go="months"><span class="g6-ic"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>الشهور</b><span class="g6-v" id="g6Months"></span><svg class="i g6-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <button type="button" class="g6 c-gold" data-go="commits"><span class="g6-ic"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 11l1.5 1.5L13 9.5M8.5 16.5h7"/></svg></span><b>الالتزامات</b><span class="g6-v" id="g6Commit"></span><svg class="i g6-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -2442,7 +2508,59 @@ function renderHome(){
   const gi=$("#g6Inb"); if(gi){ const n=events.filter(e=>e.t==="inbox").length; gi.textContent=n?n+" في انتظارك":"فاضي"; }
   const sk=lastEntered(), nAtt=state.months[sk]?state.months[sk].items.reduce((a,i)=>a+((i.att||[]).length),0):0;
   $("#g6Sum").textContent=state.months[sk]?monthName(sk)+(nAtt?` · ${nAtt} مستند`:""):"لسه مفيش شهور";
+  renderDash();
 }
+/* ---------- home dashboard ---------- */
+const DCH=`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>`;
+const SEC_CLR={basic:"var(--t1)",commit:"var(--t3)",external:"var(--t2)"};
+const shortMonth=k=>{ const [y,mm]=k.split("-"); return new Date(+y,+mm-1,1).toLocaleDateString("ar-EG-u-nu-latn",{month:"short"}); };
+const kfmt=n=>{ n=Math.round(+n||0); return Math.abs(n)>=1000?(Math.round(n/100)/10).toLocaleString("en-US")+"k":String(n); };
+function renderDash(){
+  const el=$("#dash"); if(!el) return;
+  const k=homeMonth||nowKey(), m=state.months[k]||{income:"",items:[]};
+  const its=m.items.filter(i=>!isEmpty(i)&&!i.void);
+  const total=sumItems(m), paid=sumPaid(m), inc=+m.income||0, left=inc-total;
+  const pct=inc?Math.round(total/inc*100):0, ring=inc?(pct>100?"var(--neg)":pct>85?"var(--due)":"var(--accent)"):"var(--line)";
+  // 1) this month
+  const hero=`<button type="button" class="dcard dhero" data-go="summary" aria-label="ملخص ${monthName(k)}">
+    <div class="dh-ring" style="--p:${Math.min(100,pct)};--rc:${ring}"><b>${inc?pct+"%":"—"}</b><small>${inc?"من الدخل":"مفيش دخل"}</small></div>
+    <div class="dh-f"><small>مصاريف ${monthName(k)}</small><b class="big">${money(total)}</b>
+      <div class="dh-row"><span>الدخل<b>${money(inc)}</b></span><span>الباقي من الدخل<b class="${left<0?"neg":"pos"}">${money(left)}</b></span></div>
+      <div class="dh-row"><span>اتدفع<b class="pos">${money(paid)}</b></span><span>لسه ماتدفعش<b class="due">${money(total-paid)}</b></span></div>
+    </div></button>`;
+  // 2) by section
+  const secs=SECS.map(([s,n])=>({s,n,v:secTotal(m.items,s)})), sv=secs.reduce((a,x)=>a+x.v,0);
+  const secCard=`<button type="button" class="dcard" data-go="summary"><div class="dc-h"><span>المصاريف حسب القسم</span><small>الملخص ${DCH}</small></div>
+    ${sv?`<div class="sbar">${secs.filter(x=>x.v).map(x=>`<i style="width:${x.v/sv*100}%;background:${SEC_CLR[x.s]}"></i>`).join("")}</div>
+    <div class="slg">${secs.map(x=>`<div><i style="background:${SEC_CLR[x.s]}"></i><span>${x.n}</span><b>${money(x.v)}</b><em>${sv?Math.round(x.v/sv*100):0}%</em></div>`).join("")}</div>`
+    :`<p class="dempty">لسه مفيش بنود في ${monthName(k)}.</p>`}</button>`;
+  // 3) months trend
+  const ks=Object.keys(state.months).filter(x=>!mvHidden(x)&&state.months[x].items.length).sort().slice(-6);
+  const rows=ks.map(x=>({k:x,t:sumItems(state.months[x]),i:+state.months[x].income||0})), mx=Math.max(1,...rows.map(r=>Math.max(r.t,r.i)));
+  const trend=`<button type="button" class="dcard" data-go="months"><div class="dc-h"><span>الشهور</span><small>${ks.length} ${ks.length===1?"شهر":"شهور"} ${DCH}</small></div>
+    ${rows.length?`<div class="trend">${rows.map(r=>`<div class="tcol${r.k===k?" on":""}"><b class="num">${kfmt(r.t)}</b><div class="tbar"><i style="height:${Math.max(2,r.t/mx*100)}%"></i>${r.i?`<u style="bottom:${r.i/mx*100}%"></u>`:""}</div><small>${shortMonth(r.k)}</small></div>`).join("")}</div>
+    <div class="tleg"><span><i></i>المصاريف</span><span><u></u>الدخل</span></div>`:`<p class="dempty">لسه مفيش شهور متسجلة.</p>`}</button>`;
+  // 4) commitments
+  const cs=state.commits.filter(c=>!cvHidden(c.id)), nk=nowKey();
+  let commitCard="";
+  if(cs.length){
+    const st=cs.map(c=>[c,commitStats(c)]);
+    const need=cs.filter(c=>stillDue(c,nk)).reduce((a,c)=>a+(+c.monthly||0),0);
+    const paidAll=st.reduce((a,[,s])=>a+s.paidAmt,0), leftAll=st.reduce((a,[,s])=>a+s.leftAmt,0);
+    const top=st.filter(([,s])=>s.leftAmt>0||s.leftN>0).sort((a,b)=>b[1].leftAmt-a[1].leftAmt).slice(0,4);
+    commitCard=`<button type="button" class="dcard" data-go="commits"><div class="dc-h"><span>الالتزامات</span><small>${cs.length} ${DCH}</small></div>
+      <div class="ckpi"><div>مطلوب ${shortMonth(nk)}<b class="due">${money(need)}</b></div><div>اتدفع<b class="pos">${money(paidAll)}</b></div><div>لسه باقي<b>${money(leftAll)}</b></div></div>
+      ${top.map(([c,s])=>{ const p=s.debt?(s.totalAmt?s.paidAmt/s.totalAmt:0):s.paidN/s.totalM;
+        return `<div class="crow${s.debt?" debt":""}"><span>${esc(c.name)}</span><em>${s.debt?"باقي "+money(s.leftAmt):"باقي "+s.leftN+" شهر"}</em><div class="pb"><i style="width:${Math.round(Math.min(1,p)*100)}%"></i></div></div>`; }).join("")||`<p class="dempty">كل الالتزامات خلصت ✓</p>`}
+    </button>`;
+  }
+  // 5) biggest items this month
+  const big=its.slice().sort((a,b)=>AMT(b)-AMT(a)).slice(0,5), bmx=Math.max(1,...big.map(AMT));
+  const topCard=big.length?`<button type="button" class="dcard" data-go="summary"><div class="dc-h"><span>أكبر البنود في ${monthName(k)}</span><small>${its.length} بند ${DCH}</small></div>
+    ${big.map(i=>`<div class="titem"><span>${esc(i.name||"بند")}</span><b>${money(AMT(i))}</b><div class="pb"><i style="width:${AMT(i)/bmx*100}%;background:${SEC_CLR[secOf(i)]||"var(--t1)"}"></i></div></div>`).join("")}</button>`:"";
+  el.innerHTML=hero+secCard+trend+commitCard+topCard;
+}
+
 function notifications(){
   const out=[], nowK=nowKey();
   state.owed.filter(o=>owLeft(o)&&o.due).forEach(o=>{ const d=daysTo(o.due);
