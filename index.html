@@ -2799,7 +2799,7 @@ function renderSummary(){
   const kpi=(t,v)=>`<div class="sum-kpi"><small>${t}</small><b>${v}</b></div>`;
   $("#sumBody").innerHTML=`<div class="sum-kpis">${kpi("الدخل",money(inc))}${kpi("إجمالي المصاريف",money(total))}${kpi("المدفوع",money(paid))}${kpi("الباقي من الدخل",money(inc-total))}</div>
     <p class="hint" style="margin:0">${nAtt?`فيه ${nAtt} مستند. دوس على البند اللي جنبه زرار الشير علشان تشوف المستند أو تسمع التسجيل.`:"مفيش مستندات متسجلة للشهر ده."}</p>`+
-    SECS.map(([k,n])=>{ const its=m.items.filter(i=>secOf(i)===k&&itemOkForView(i)); if(!its.length) return "";
+    SECS.map(([k,n])=>{ const its=m.items.filter(i=>secOf(i)===k&&itemOkForView(i)); if(k==="external") its.sort((a,b)=>((a.date?0:1)-(b.date?0:1))||String(a.date||"").localeCompare(String(b.date||""))); // oldest date first, undated last if(!its.length) return "";
       return `<div class="sum-sec s-${k}"><h3><span>${n}</span><span>${money(secTotal(m.items,k))}</span></h3>${its.map(i=>{ const has=(i.att||[]).length;
         return `<div class="sum-it${has?" has":""}${i.void?" void":""}" data-sum="${i.id}" role="button" tabindex="0"><span class="st${i.paid?" ok":""}">${i.paid?"✓":"○"}</span><span class="nm">${esc(i.name)}${i.void?'<span class="vtag">ملغي</span>':""}${i.date&&secOf(i)==="external"?`<small class="idt">${fmtDay(i.date)}</small>`:""}</span><span>${money(+i.cost||0)}</span><span class="cl">${has?`<button type="button" class="shx" data-share="${i.id}" aria-label="شير"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>`:""}</span></div>`;}).join("")}</div>`; }).join("");
 }
