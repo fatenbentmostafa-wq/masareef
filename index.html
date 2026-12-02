@@ -536,6 +536,7 @@ header[hidden]{display:none!important}
 .authgate #agGoogle{display:block;width:100%;text-align:center!important;margin:4px auto 0}
 html.gated body>.wrap{visibility:hidden}
 html.booting body>*:not(#authGate):not(#lockScreen){visibility:hidden!important}
+html.blocked body>*:not(#blockScreen):not(#authGate){visibility:hidden!important}
 html.booting body::after{content:attr(data-boot);position:fixed;inset:0;z-index:65;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);font-size:1rem;background:radial-gradient(120% 70% at 50% 0%,#11302A 0%,var(--bg) 65%)}
 .lockscreen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(120% 70% at 50% 0%,#11302A 0%,var(--bg) 65%);padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
 .ls-box{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:320px;width:100%}
@@ -775,6 +776,11 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
 .pp .dot.on{background:#3DD9B3;box-shadow:0 0 0 3px rgba(61,217,179,.18)}
 .pp .pa{grid-column:2/3;grid-row:2/3;display:flex;gap:6px;justify-self:end;align-self:center}
 .pp .pa button{height:34px;padding:0 14px;border-radius:10px;font:inherit;font-weight:700;font-size:.88rem;border:0}
+.pp .pa{grid-column:1/-1;grid-row:auto;justify-self:stretch;flex-wrap:wrap;justify-content:flex-start;margin-top:8px}
+.pp .pa button{height:32px;padding:0 10px;font-size:.8rem}
+.pp .pa .pb{background:rgba(255,138,128,.12);color:var(--neg);border:1px solid rgba(255,138,128,.4)!important}
+.pp .pa .pb.on{background:var(--neg);color:#2a0d0a}
+.blockscr{z-index:75}
 .pp .pe{background:var(--paper2);color:var(--ink);border:1px solid var(--line)!important}
 .pp .pr{background:#B42318;color:#fff}
 .pp .ptag{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:8px}
@@ -1150,6 +1156,13 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
   </section>
 </div>
 
+<div class="lockscreen blockscr" id="blockScreen" hidden>
+  <div class="ls-box">
+    <span class="ls-ic" style="font-size:2.6rem;line-height:1">🔧</span>
+    <b>البرنامج قيد التحديثات</b>
+    <span class="hint">هيرجع يشتغل قريب إن شاء الله</span>
+  </div>
+</div>
 <div class="lockscreen authgate" id="authGate" hidden>
   <div class="ls-box">
     <span class="ls-ic">🏠</span>
@@ -2219,6 +2232,11 @@ function setGate(on){ if(IN_ARTIFACT) on=false; const g=document.getElementById(
   try{ on?localStorage.setItem(GATE_KEY,"1"):localStorage.removeItem(GATE_KEY); }catch(e){}
   if(on){ const l=document.getElementById("lockScreen"); if(l) l.hidden=true; try{ document.activeElement&&document.activeElement.blur(); }catch(e){} } }
 try{ if(localStorage.getItem(GATE_KEY)) setGate(true); }catch(e){}
+const BLOCK_KEY="house-budget-blocked";
+function setBlocked(on){ if(IN_ARTIFACT) on=false; const b=document.getElementById("blockScreen"); if(!b) return; b.hidden=!on;
+  document.documentElement.classList.toggle("blocked",!!on); try{ on?localStorage.setItem(BLOCK_KEY,"1"):localStorage.removeItem(BLOCK_KEY); }catch(e){}
+  if(on){ try{ document.activeElement&&document.activeElement.blur(); }catch(e){} const l=document.getElementById("lockScreen"); if(l) l.hidden=true; } }
+try{ if(localStorage.getItem(BLOCK_KEY)&&!localStorage.getItem(GATE_KEY)) setBlocked(true); }catch(e){}
 const ROLE_KEY="house-budget-role"; let bootTimer=null;
 function setBoot(on){ if(IN_ARTIFACT) on=false; document.documentElement.classList.toggle("booting",!!on); clearTimeout(bootTimer);
   if(on){ document.body.dataset.boot="⏳ بيحمّل…";
@@ -2291,7 +2309,7 @@ async function cloudInit(){
   firebase.auth().onAuthStateChanged(u=>{ fbUser=u; setGate(!u); if(!u) setBoot(false); else { let r=null; try{ r=localStorage.getItem(ROLE_KEY); }catch(e){} if(r!=="admin") setBoot(true); } if(u) connectHouse(u).catch(err=>{ console.error(err); $("#sbSub").textContent="حصلت مشكلة في الاتصال بالسيرفر. جرّب تاني."; }); else signedOutUI(); });
 }
 function signedOutUI(){
-  viewAs=null; setBoot(false); try{ localStorage.removeItem(ROLE_KEY); }catch(e){}
+  viewAs=null; setBoot(false); setBlocked(false); try{ localStorage.removeItem(ROLE_KEY); }catch(e){}
   house=null; if(houseUnsub){houseUnsub();houseUnsub=null;}
   if(backendUnsub){backendUnsub();backendUnsub=null;} backend=null;
   $("#syncBar").classList.remove("on"); $("#sbTitle").textContent="مزامنة بين الموبايلات"; 
@@ -2352,7 +2370,7 @@ async function connectHouse(u){
   attachBackend(dataColl,"متزامن ✓"); setTimeout(pushPendingFiles,1500);
   if(houseUnsub) houseUnsub();
   let privFor=null;
-  houseUnsub=ref.onSnapshot(d=>{ if(!d.exists) return kickOut(); house={id:ref.id,...d.data()}; if(!(house.emails||[]).includes(myEmail())&&house.owner!==u.uid) return kickOut(); const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); } },err=>{ if(err&&err.code==="permission-denied") kickOut(); });
+  houseUnsub=ref.onSnapshot(d=>{ if(!d.exists) return kickOut(); house={id:ref.id,...d.data()}; if(!(house.emails||[]).includes(myEmail())&&house.owner!==u.uid) return kickOut(); const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); setBlocked(house.owner!==u.uid&&!!(house.blocked&&house.blocked[myEmail()])); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); } },err=>{ if(err&&err.code==="permission-denied") kickOut(); });
   renderAuthUI(); setTimeout(maybeAskBio,1500);
   houseRef=ref; subscribeHouseExtras(ref,u);
   $("#syncBar").classList.add("on"); $("#sbTitle").textContent="متزامن مع السيرفر"; 
@@ -2911,7 +2929,7 @@ let kicking=false;
 async function kickOut(){
   if(kicking) return; kicking=true;
   try{ [LS_KEY,DRAFT_KEY,ROLE_KEY,"house-budget-house","house-budget-before-sync","house-budget-lastmonth","house-budget-changed"].forEach(k=>localStorage.removeItem(k)); }catch(e){}
-  state={months:{},commits:[],savings:[],owed:[]}; drafts={}; setGate(true);
+  state={months:{},commits:[],savings:[],owed:[]}; drafts={}; setBlocked(false); setGate(true);
   try{ await firebase.auth().signOut(); }catch(e){} try{ const FA=NP("FirebaseAuthentication"); FA&&await FA.signOut(); }catch(e){}
   try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(DRAFT_KEY); }catch(e){}
   setGate(true); $("#agErr").textContent="حسابك اتشال من البيت ده. لو ده غلط كلّم المدير.";
@@ -3057,8 +3075,9 @@ function renderUsers(){
     const isPass=e.endsWith("@"+USER_DOMAIN), uname=isPass?(house.unames&&house.unames[e])||e.split("@")[0].split(".")[0]:e;
     const online=e===me||(m.lastSeen&&now-new Date(m.lastSeen).getTime()<130e3);
     const seen=e===me?nfStamp(new Date().toISOString()):m.lastSeen?nfStamp(m.lastSeen):"لسه ما دخلش";
-    const acts=admin&&e!==own&&e!==me?`<span class="pa"><button type="button" class="pv" data-upv="${esc(e)}">\u{1F441} معاينة</button><button type="button" class="pe" data-ue="${esc(e)}">تعديل</button><button type="button" class="pr" data-ur="${esc(e)}">مسح</button></span>`:admin&&e===me&&e!==own?"":"";
-    return `<div class="pp"><div class="pn">${esc(nm)}${e===me?" (إنت)":""} <small>· ${ROLE_N[r]}${e===own?" · صاحب البيت":""}</small></div><div class="pu">${esc(uname)}</div>
+    const bl=!!(house.blocked&&house.blocked[e]);
+    const acts=admin&&e!==own&&e!==me?`<span class="pa"><button type="button" class="pb${bl?" on":""}" data-ublk="${esc(e)}" aria-pressed="${bl}">${bl?"⛔ موقوف":"🚪 خروج"}</button><button type="button" class="pv" data-upv="${esc(e)}">\u{1F441} معاينة</button><button type="button" class="pe" data-ue="${esc(e)}">تعديل</button><button type="button" class="pr" data-ur="${esc(e)}">مسح</button></span>`:admin&&e===me&&e!==own?"":"";
+    return `<div class="pp"><div class="pn">${esc(nm)}${e===me?" (إنت)":""} <small>· ${ROLE_N[r]}${e===own?" · صاحب البيت":""}${house.blocked&&house.blocked[e]?' · <b class="neg">موقوف</b>':""}</small></div><div class="pu">${esc(uname)}</div>
       <div class="ps"><span class="dot ${online?"on":""}"></span>${online?"متصل":"مش متصل"} · آخر دخول <span dir="ltr">${esc(seen)}</span></div>${(()=>{ const l=admin&&locs.find(x=>x.email===e); return l?`<div class="ps">📍 آخر مكان فتح منه: <span dir="ltr">${esc(nfStamp(l.at))}</span> · <a href="${mapUrl(l)}" class="ploc" target="_blank" rel="noopener">الخريطة</a></div>`:""; })()}${acts}</div>`;
   }).join("");
 }
@@ -3354,6 +3373,13 @@ async function createPassUser(username,password,name,role){
 async function loginEmailFor(u){ u=u.toLowerCase(); try{ const d=await db_().collection("usernames").doc(u).get(); if(d.exists&&d.data().email) return d.data().email; }catch(e){} return userEmail(u); }
 let ueTarget=null;
 $("#usrList").addEventListener("click",e=>{
+  const bk=e.target.closest("[data-ublk]");
+  if(bk){ if(!isAdmin()||!houseRef||viewAs) return; const em=bk.dataset.ublk, on=!(house.blocked&&house.blocked[em]), nm=personName(em);
+    house.blocked={...(house.blocked||{})}; if(on) house.blocked[em]=true; else delete house.blocked[em]; renderUsers();
+    houseRef.update(new firebase.firestore.FieldPath("blocked",em),on?true:firebase.firestore.FieldValue.delete())
+      .then(()=>{ toast(on?`اتقفل البرنامج على ${nm}`:`${nm} رجع يدخل عادي`); logEvent("role",on?`${meName()} وقّف ${nm}`:`${meName()} رجّع ${nm}`,"","users"); })
+      .catch(()=>{ toast("ماقدرتش أغيّرها، جرّب تاني"); });
+    return; }
   const pv=e.target.closest("[data-upv]"); if(pv&&isAdmin()){ enterPreview(pv.dataset.upv); return; }
   const ed=e.target.closest("[data-ue]"), rm=e.target.closest("[data-ur]");
   if(ed&&isAdmin()){ const em=ed.dataset.ue; ueTarget=em; const nm=(house.names&&house.names[em])||(members[em]&&members[em].name)||em.split("@")[0];
