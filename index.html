@@ -2517,6 +2517,10 @@ const shortMonth=k=>{ const [y,mm]=k.split("-"); return new Date(+y,+mm-1,1).toL
 const kfmt=n=>{ n=Math.round(+n||0); return Math.abs(n)>=1000?(Math.round(n/100)/10).toLocaleString("en-US")+"k":String(n); };
 function renderDash(){
   const el=$("#dash"); if(!el) return;
+  // the dashboard is for the admin only; editors/viewers keep the classic tiles
+  const g6=document.querySelector("#tab-home .grid6"), adm=isAdmin();
+  if(g6) g6.classList.toggle("mini",adm);
+  el.hidden=!adm; if(!adm){ el.innerHTML=""; return; }
   const k=homeMonth||nowKey(), m=state.months[k]||{income:"",items:[]};
   const its=m.items.filter(i=>!isEmpty(i)&&!i.void);
   const total=sumItems(m), paid=sumPaid(m), inc=+m.income||0, left=inc-total;
