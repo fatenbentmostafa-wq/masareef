@@ -38,7 +38,8 @@ Keep the previous version easy to restore (git history). For a big visual change
 - **Preview as user** (admin only): `viewAs`, `enterPreview(email)`, `exitPreview()` — read-only; `schedule`/`flushAll`/`logEvent`/`recordLoc` are blocked while `viewAs` is set.
 - **Current month follows payday**: `PAYDAY()` (default 26, admin sets it in Settings → يوم القبض, stored in `house.payday`), `nowKey()` returns next month from payday on.
 - **Installments**: `paySchedule(c)` marks months paid from linked items, `pre` (paid before registering), `ahead` (money already paid covers more months) and `early` (total fully paid → the rest show «تم الدفع ✓»). `coveredIn(c,k)`, `stillDue(c,k)`, `commitStats(c)`. Current month is shown red/bold (`.pay .pm.now`).
-- **Home dashboard**: `renderDash()` (cards: month ring, sections, months trend, commitments, biggest items; each card has `data-go` to its page) + compact shortcut tiles `.grid6.mini`.
+- **Income & remaining** (الدخل / الباقي): admin only, always — `canSee("totals")` returns `isAdmin()`; months list and the PDF report check it too. The toggle is no longer in the permissions grid.
+- **Home dashboard** (admin only; editors/viewers get the classic tiles): `renderDash()` (cards: month ring, sections, months trend, commitments, biggest items; each card has `data-go` to its page) + compact shortcut tiles `.grid6.mini`.
 - **Saving a month** («إدخال», `#saveMonth`) opens the summary on that month.
 - **App lock**: fingerprint / face / phone PIN. Native uses `@capgo/capacitor-native-biometric` with `allowedBiometryTypes:[3,4,5,7]` (7 = device PIN); web uses WebAuthn.
 - **Location log** for non-admin users is coarse (`enableHighAccuracy:false`) — high accuracy made one phone's Wi-Fi drop.
