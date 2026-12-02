@@ -535,6 +535,8 @@ header[hidden]{display:none!important}
 .authgate .ls-ic{font-size:2.6rem;line-height:1}
 .authgate #agGoogle{display:block;width:100%;text-align:center!important;margin:4px auto 0}
 html.gated body>.wrap{visibility:hidden}
+html.booting body>*:not(#authGate):not(#lockScreen){visibility:hidden!important}
+html.booting body::after{content:attr(data-boot);position:fixed;inset:0;z-index:65;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);font-size:1rem;background:radial-gradient(120% 70% at 50% 0%,#11302A 0%,var(--bg) 65%)}
 .lockscreen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(120% 70% at 50% 0%,#11302A 0%,var(--bg) 65%);padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
 .ls-box{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:320px;width:100%}
 .ls-ic{width:96px;height:96px;border-radius:28px;display:grid;place-items:center;background:var(--t1s);color:var(--t1);border:1px solid #2B5A4C;margin-bottom:6px}
@@ -2215,6 +2217,11 @@ function setGate(on){ if(IN_ARTIFACT) on=false; const g=document.getElementById(
   try{ on?localStorage.setItem(GATE_KEY,"1"):localStorage.removeItem(GATE_KEY); }catch(e){}
   if(on){ const l=document.getElementById("lockScreen"); if(l) l.hidden=true; try{ document.activeElement&&document.activeElement.blur(); }catch(e){} } }
 try{ if(localStorage.getItem(GATE_KEY)) setGate(true); }catch(e){}
+const ROLE_KEY="house-budget-role"; let bootTimer=null;
+function setBoot(on){ if(IN_ARTIFACT) on=false; document.documentElement.classList.toggle("booting",!!on); clearTimeout(bootTimer);
+  if(on){ document.body.dataset.boot="⏳ بيحمّل…";
+    bootTimer=setTimeout(()=>{ document.body.dataset.boot="لسه بيحمّل… اتأكد إن النت شغال"; },12000); } }
+try{ const r=localStorage.getItem(ROLE_KEY); if(r&&r!=="admin"&&!localStorage.getItem(GATE_KEY)) setBoot(true); }catch(e){}
 /* ---------- native app (Capacitor) bridge ---------- */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const NP=n=>NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins[n]:null;
@@ -2279,10 +2286,10 @@ async function cloudInit(){
   }catch(e){ $("#sbSub").textContent="المزامنة محتاجة نت أول مرة. افتح التطبيق وإنت متوصل."; return; }
   fb=firebase.initializeApp(FB_CFG);
   try{ await firebase.firestore().enablePersistence({synchronizeTabs:true}); }catch(e){}
-  firebase.auth().onAuthStateChanged(u=>{ fbUser=u; setGate(!u); if(u) connectHouse(u).catch(err=>{ console.error(err); $("#sbSub").textContent="حصلت مشكلة في الاتصال بالسيرفر. جرّب تاني."; }); else signedOutUI(); });
+  firebase.auth().onAuthStateChanged(u=>{ fbUser=u; setGate(!u); if(!u) setBoot(false); else { let r=null; try{ r=localStorage.getItem(ROLE_KEY); }catch(e){} if(r!=="admin") setBoot(true); } if(u) connectHouse(u).catch(err=>{ console.error(err); $("#sbSub").textContent="حصلت مشكلة في الاتصال بالسيرفر. جرّب تاني."; }); else signedOutUI(); });
 }
 function signedOutUI(){
-  viewAs=null;
+  viewAs=null; setBoot(false); try{ localStorage.removeItem(ROLE_KEY); }catch(e){}
   house=null; if(houseUnsub){houseUnsub();houseUnsub=null;}
   if(backendUnsub){backendUnsub();backendUnsub=null;} backend=null;
   $("#syncBar").classList.remove("on"); $("#sbTitle").textContent="مزامنة بين الموبايلات"; 
@@ -2343,7 +2350,7 @@ async function connectHouse(u){
   attachBackend(dataColl,"متزامن ✓"); setTimeout(pushPendingFiles,1500);
   if(houseUnsub) houseUnsub();
   let privFor=null;
-  houseUnsub=ref.onSnapshot(d=>{ house={id:ref.id,...d.data()}; const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); } },()=>{});
+  houseUnsub=ref.onSnapshot(d=>{ house={id:ref.id,...d.data()}; const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); } },()=>{});
   renderAuthUI(); setTimeout(maybeAskBio,1500);
   houseRef=ref; subscribeHouseExtras(ref,u);
   $("#syncBar").classList.add("on"); $("#sbTitle").textContent="متزامن مع السيرفر"; 
