@@ -2240,7 +2240,19 @@ try{ if(localStorage.getItem(BLOCK_KEY)&&!localStorage.getItem(GATE_KEY)) setBlo
 const ROLE_KEY="house-budget-role"; let bootTimer=null;
 function setBoot(on){ if(IN_ARTIFACT) on=false; document.documentElement.classList.toggle("booting",!!on); clearTimeout(bootTimer);
   if(on){ document.body.dataset.boot="⏳ بيحمّل…";
-    bootTimer=setTimeout(()=>{ document.body.dataset.boot="لسه بيحمّل… اتأكد إن النت شغال"; },12000); } }
+    bootTimer=setTimeout(()=>{ if(house) setBoot(false); else document.body.dataset.boot="لسه بيحمّل… اتأكد إن النت شغال"; },12000); } }
+/* coming back to the app (editors/viewers): ask the server right away whether anything changed (block, role, removal) before showing the app */
+let bgSince=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden"){ bgSince=Date.now(); return; }
+  if(!houseRef||!fbUser||!house||viewAs||isAdmin()||Date.now()-bgSince<2500) return;
+  setBoot(true);
+  houseRef.get({source:"server"}).then(d=>{
+    if(!d.exists) return kickOut();
+    const h=d.data()||{}; if(!(h.emails||[]).includes(myEmail())) return kickOut();
+    setBlocked(!!(h.blocked&&h.blocked[myEmail()])); setBoot(false);
+  }).catch(e=>{ if(e&&e.code==="permission-denied") return kickOut(); setBoot(false); });
+});
 try{ const r=localStorage.getItem(ROLE_KEY); if(r&&r!=="admin"&&!localStorage.getItem(GATE_KEY)) setBoot(true); }catch(e){}
 /* ---------- native app (Capacitor) bridge ---------- */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
@@ -2370,7 +2382,7 @@ async function connectHouse(u){
   attachBackend(dataColl,"متزامن ✓"); setTimeout(pushPendingFiles,1500);
   if(houseUnsub) houseUnsub();
   let privFor=null;
-  houseUnsub=ref.onSnapshot(d=>{ if(!d.exists) return kickOut(); house={id:ref.id,...d.data()}; if(!(house.emails||[]).includes(myEmail())&&house.owner!==u.uid) return kickOut(); const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); setBlocked(house.owner!==u.uid&&!!(house.blocked&&house.blocked[myEmail()])); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); } },err=>{ if(err&&err.code==="permission-denied") kickOut(); });
+  houseUnsub=ref.onSnapshot({includeMetadataChanges:true},d=>{ if(!d.exists&&!d.metadata.fromCache) return kickOut(); if(!d.exists) return; house={id:ref.id,...d.data()}; if(!(house.emails||[]).includes(myEmail())&&house.owner!==u.uid) return kickOut(); const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); setBlocked(house.owner!==u.uid&&!!(house.blocked&&house.blocked[myEmail()])); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} if(!d.metadata.fromCache||isAdmin()) setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); } },err=>{ if(err&&err.code==="permission-denied") kickOut(); });
   renderAuthUI(); setTimeout(maybeAskBio,1500);
   houseRef=ref; subscribeHouseExtras(ref,u);
   $("#syncBar").classList.add("on"); $("#sbTitle").textContent="متزامن مع السيرفر"; 
