@@ -2352,7 +2352,7 @@ async function connectHouse(u){
   attachBackend(dataColl,"متزامن ✓"); setTimeout(pushPendingFiles,1500);
   if(houseUnsub) houseUnsub();
   let privFor=null;
-  houseUnsub=ref.onSnapshot(d=>{ house={id:ref.id,...d.data()}; const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); } },()=>{});
+  houseUnsub=ref.onSnapshot(d=>{ if(!d.exists) return kickOut(); house={id:ref.id,...d.data()}; if(!(house.emails||[]).includes(myEmail())&&house.owner!==u.uid) return kickOut(); const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); } },err=>{ if(err&&err.code==="permission-denied") kickOut(); });
   renderAuthUI(); setTimeout(maybeAskBio,1500);
   houseRef=ref; subscribeHouseExtras(ref,u);
   $("#syncBar").classList.add("on"); $("#sbTitle").textContent="متزامن مع السيرفر"; 
@@ -2905,6 +2905,17 @@ function renderChat(){ const me=fbUser&&fbUser.uid; const cf=$("#chatForm"); if(
 let nIncId=2000;
 function notifyIncoming(title,body){ const LN=NP("LocalNotifications"); if(!LN) return;
   try{ LN.schedule({notifications:[{id:2000+((nIncId++)%800),title:title||"مصاريف البيت",body:String(body||"").slice(0,140),schedule:{at:new Date(Date.now()+200)},smallIcon:"ic_stat_notify",iconColor:"#3DD9B3"}]}); }catch(e){}
+}
+/* the admin removed this person (or changed their password): sign out, wipe the house data from this phone, show the login page */
+let kicking=false;
+async function kickOut(){
+  if(kicking) return; kicking=true;
+  try{ [LS_KEY,DRAFT_KEY,ROLE_KEY,"house-budget-house","house-budget-before-sync","house-budget-lastmonth","house-budget-changed"].forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  state={months:{},commits:[],savings:[],owed:[]}; drafts={}; setGate(true);
+  try{ await firebase.auth().signOut(); }catch(e){} try{ const FA=NP("FirebaseAuthentication"); FA&&await FA.signOut(); }catch(e){}
+  try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(DRAFT_KEY); }catch(e){}
+  setGate(true); $("#agErr").textContent="حسابك اتشال من البيت ده. لو ده غلط كلّم المدير.";
+  kicking=false;
 }
 function forceExitNow(){ try{ flushAll(); }catch(e){} const A=NP("App");
   const o=document.createElement("div"); o.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(8,19,15,.97);display:grid;place-items:center;padding:24px;text-align:center;color:#EAF4EF;font-family:inherit";
