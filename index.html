@@ -1658,7 +1658,7 @@ function renderMonths(){
     const m=state.months[k], t=sumItems(m), p=sumPaid(m), inc=+m.income||0;
     return `<details class="mo" data-k="${k}" ${openMonths.has(k)?"open":""}><summary>
       <span class="mo-name">${monthName(k)}</span><span>${money(t)}</span>
-      <span class="mo-sub"><span>الدخل ${money(inc)}</span><span>اتدفع ${money(p)}</span><span class="due">لسه ${money(t-p)}</span><span class="${inc-t<0?"neg":"pos"}">الباقي ${money(inc-t)}</span></span>
+      <span class="mo-sub">${canSee("totals")?`<span>الدخل ${money(inc)}</span>`:""}<span>اتدفع ${money(p)}</span><span class="due">لسه ${money(t-p)}</span>${canSee("totals")?`<span class="${inc-t<0?"neg":"pos"}">الباقي ${money(inc-t)}</span>`:""}</span>
     </summary><div class="mo-body">
       ${SECS.map(([sk,sn])=>{ const its=m.items.filter(i=>secOf(i)===sk&&itemOkForView(i)); if(!its.length) return "";
         return `<div class="s-${sk}"><div class="mi-h"><span>${sn}</span><span>${money(its.reduce((a,i)=>a+AMT(i),0))}</span></div>`+
@@ -1993,12 +1993,12 @@ function reportHtmlInner(k){
     <table><thead><tr><th class="n">#</th><th>البند</th><th>النوع</th><th class="n">المبلغ</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table>
     <h3>الملخص</h3>
     <div class="sum">
-      <div><span>الدخل</span><b>${n(inc)}</b></div>
+      ${canSee("totals")?`<div><span>الدخل</span><b>${n(inc)}</b></div>`:""}
       ${SECS.map(([sk,sn])=>`<div><span>${sn}</span><b>${n(m.items.filter(i=>secOf(i)===sk).reduce((a,i)=>a+AMT(i),0))}</b></div>`).join("")}
       <div><span>اتدفع</span><b class="ok">${n(paid)}</b></div>
       <div><span>لسه ماتدفعش</span><b class="no">${n(total-paid)}</b></div>
       <div class="tot"><span>إجمالي المصاريف</span><span>${n(total)}</span></div>
-      <div class="tot" style="border-top:0;padding-top:0"><span>الباقي من الدخل</span><span>${n(inc-total)}</span></div>
+      ${canSee("totals")?`<div class="tot" style="border-top:0;padding-top:0"><span>الباقي من الدخل</span><span>${n(inc-total)}</span></div>`:""}
     </div>
     ${cs.length?`<h3>الالتزامات الشغالة الشهر ده</h3>
     <table><thead><tr><th>الالتزام</th><th>النوع</th><th class="n">القسط</th><th class="n">اتدفع</th><th class="n">فاضل (شهر)</th><th class="n">المبلغ الباقي</th></tr></thead><tbody>${crow}</tbody></table>`:""}`;
@@ -2911,7 +2911,7 @@ function permForRole(r,p){ if(r==="admin") return PERM_EDITABLE[p]?"edit":"view"
   const d=v||((DEF_OFF[r]&&DEF_OFF[r].has(p))?"none":DEF_EDIT.has(p)?"edit":r==="viewer"?"view":(PERM_EDITABLE[p]?"edit":"view"));
   return d==="edit"&&!PERM_EDITABLE[p]?"view":d; }
 function permOf(p){ return permForRole(myRole(),p); }
-const canSee=p=>!(p in PERM_EDITABLE)||permOf(p)!=="none";
+const canSee=p=>p==="totals"?isAdmin():(!(p in PERM_EDITABLE)||permOf(p)!=="none"); // income & what is left of it: admin only, always
 const canEditP=p=>permOf(p)==="edit";
 const canEditKey=k=>k==="commits"?canEditP("data"):k==="savings"?canEditP("savings"):k==="owed"?canEditP("owed"):(canEditP("month")||canEditP("months"));
 const canEdit=()=>canEditP("month");
@@ -3021,7 +3021,7 @@ function renderPermGrid(){
     const on=what==="see"?v!=="none":v==="edit";
     return `<td${what==="see"?' class="gsep"':""}><button type="button" class="pk ${on?"on":"off"}" ${admin?"":"disabled"} data-pr="${r}" data-pk="${k}" data-pw="${what}" aria-pressed="${on}" aria-label="${ROLE_N[r]} ${what==="see"?"يشوف":"يعدّل"}">${on?"✓":"✗"}</button></td>`; };
   $("#permGrid").innerHTML=`<thead><tr><th rowspan="2">الصفحة</th><th colspan="2" class="grp gsep">محرر</th><th colspan="2" class="grp gsep">مشاهد</th></tr><tr><th class="gsep">يشوف</th><th>يعدّل</th><th class="gsep">يشوف</th><th>يعدّل</th></tr></thead><tbody>`+
-    PERM_ROWS.map(([k,l,ed])=>`<tr><td>${l}${ed||VIEWER_OFF.has(k)?"":"<small>عرض بس</small>"}</td>${cell("editor",k,"see")}${cell("editor",k,"edit")}${cell("viewer",k,"see")}${cell("viewer",k,"edit")}</tr>`).join("")+`</tbody>`;
+    PERM_ROWS.filter(r=>r[0]!=="totals").map(([k,l,ed])=>`<tr><td>${l}${ed||VIEWER_OFF.has(k)?"":"<small>عرض بس</small>"}</td>${cell("editor",k,"see")}${cell("editor",k,"edit")}${cell("viewer",k,"see")}${cell("viewer",k,"edit")}</tr>`).join("")+`</tbody>`;
 }
 $("#permGrid").addEventListener("click",async e=>{
   const b=e.target.closest("[data-pr]"); if(!b||b.disabled||!houseRef||!isAdmin()) return;
