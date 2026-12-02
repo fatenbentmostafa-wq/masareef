@@ -528,6 +528,13 @@ header[hidden]{display:none!important}
 .lk-row{display:flex;gap:12px;align-items:center}
 .lk-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--t1s);color:var(--t1);flex-shrink:0}
 .lk-ic svg.i{width:28px;height:28px}
+.authgate{z-index:70}
+.authgate .ls-box{width:min(360px,100%)}
+.authgate .ulog{display:grid;gap:10px;width:100%;text-align:right;margin-top:6px}
+.authgate .ulog .bigadd{width:100%}
+.authgate .ls-ic{font-size:2.6rem;line-height:1}
+.authgate #agGoogle{display:block;width:100%;text-align:center!important;margin:4px auto 0}
+html.gated body>.wrap{visibility:hidden}
 .lockscreen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(120% 70% at 50% 0%,#11302A 0%,var(--bg) 65%);padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
 .ls-box{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:320px;width:100%}
 .ls-ic{width:96px;height:96px;border-radius:28px;display:grid;place-items:center;background:var(--t1s);color:var(--t1);border:1px solid #2B5A4C;margin-bottom:6px}
@@ -1141,6 +1148,20 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
   </section>
 </div>
 
+<div class="lockscreen authgate" id="authGate" hidden>
+  <div class="ls-box">
+    <span class="ls-ic">🏠</span>
+    <b>مصاريف البيت</b>
+    <span class="hint">سجّل دخول عشان تشوف بيانات البيت</span>
+    <form class="ulog" id="agForm" autocomplete="on">
+      <label class="f">اسم المستخدم<input type="text" id="agUser" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required></label>
+      <label class="f">الباسورد<input type="password" id="agPass" autocomplete="current-password" dir="ltr" required></label>
+      <button type="submit" class="bigadd" id="agGo">دخول</button>
+      <span class="hint neg" id="agErr"></span>
+    </form>
+    <button type="button" class="linkbtn" id="agGoogle">أو ادخل بحساب جوجل</button>
+  </div>
+</div>
 <div class="lockscreen" id="lockScreen" hidden>
   <div class="ls-box">
     <span class="ls-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.5c0 2.5-1 4.5-2.5 6"/><path d="M8.5 9.5A4 4 0 0 1 16 11.5v2c0 2.6-.6 5-1.8 7"/><path d="M5.5 13.5V12a6.5 6.5 0 0 1 11.6-4"/><path d="M18.4 10.5c.1.5.1 1 .1 1.5v1.5c0 1.5-.2 3-.6 4.3"/><path d="M6 17.5c.6-1 .9-2 1-3"/><path d="M4.5 8.5A9 9 0 0 1 19 5.5"/></svg></span>
@@ -2187,6 +2208,13 @@ $("#owList").addEventListener("click",e=>{
 /* ---------- share ---------- */
 const ICONS={"house": "<path d=\"M3 11l9-7 9 7\"/><path d=\"M5 9.5V20h14V9.5\"/><path d=\"M10 20v-5h4v5\"/>", "cal": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "bell": "<path d=\"M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z\"/><path d=\"M10 20a2 2 0 0 0 4 0\"/>", "user": "<circle cx=\"12\" cy=\"8.5\" r=\"3.8\"/><path d=\"M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5\"/>", "wallet": "<path d=\"M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3\"/><rect x=\"4\" y=\"8\" width=\"16\" height=\"11\" rx=\"2.5\"/><path d=\"M15 13.5h2.5\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\"/><path d=\"M15 9l4.5-4.5M17 4.5h2.5V7\"/>", "coins": "<ellipse cx=\"12\" cy=\"6.5\" rx=\"6.5\" ry=\"2.5\"/><path d=\"M5.5 6.5v5c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-5\"/><path d=\"M5.5 11.5v5c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5v-5\"/>", "piggy": "<path d=\"M5 11c0-3.3 3.1-6 7-6 2.2 0 4.2.9 5.5 2.3L20 6v4.2c.6.6 1 1.3 1 2.1v1.4h-1.6c-.5 1.3-1.4 2.4-2.6 3.1V20h-3v-2h-3v2h-3v-3.2C6 15.7 5 13.5 5 11z\"/><path d=\"M10 8.5h4\"/>", "clip": "<rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16.5\" rx=\"2.5\"/><path d=\"M9 4.5V3h6v1.5\"/><path d=\"M8.5 11l1.5 1.5L13 9.5M8.5 16.5h7\"/>", "db": "<ellipse cx=\"12\" cy=\"5.5\" rx=\"7.5\" ry=\"2.8\"/><path d=\"M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5\"/><path d=\"M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12\"/>", "hand": "<path d=\"M3 12.5l3.2-2.7c.8-.7 1.9-.9 2.9-.6l3.4 1c.9.3 1.3 1.3.8 2.1-.4.6-1.2.9-1.9.7l-2.2-.6\"/><path d=\"M3 18.5l2.5-1.2c.6-.3 1.3-.4 2-.2l4.3 1.2c.9.2 1.8 0 2.5-.5l5.2-4.1c.7-.6.8-1.6.2-2.2-.5-.5-1.3-.6-1.9-.2l-3.6 2.4\"/><circle cx=\"16.5\" cy=\"5.5\" r=\"2.5\"/>", "chart": "<path d=\"M4 20h16\"/><path d=\"M7 17v-5M11 17V8M15 17v-7M19 17V5\"/>", "doc": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "gear": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.3 1.6-1.2 2.5 1.2 2.5-2.3 1.6-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7-2.3-1.6L6 12.7 4.8 10.2l2.3-1.6.6-2.7 2.7.6z\"/>", "chev": "<path d=\"M15 6l-6 6 6 6\"/>"};
 const IN_ARTIFACT=!!(window.claude&&window.claude.use);
+/* signed out → a login page covers everything until a username/password (or Google) sign-in */
+const GATE_KEY="house-budget-signedout";
+function setGate(on){ if(IN_ARTIFACT) on=false; const g=document.getElementById("authGate"); if(!g) return;
+  g.hidden=!on; document.documentElement.classList.toggle("gated",on);
+  try{ on?localStorage.setItem(GATE_KEY,"1"):localStorage.removeItem(GATE_KEY); }catch(e){}
+  if(on){ const l=document.getElementById("lockScreen"); if(l) l.hidden=true; try{ document.activeElement&&document.activeElement.blur(); }catch(e){} } }
+try{ if(localStorage.getItem(GATE_KEY)) setGate(true); }catch(e){}
 /* ---------- native app (Capacitor) bridge ---------- */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const NP=n=>NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins[n]:null;
@@ -2251,7 +2279,7 @@ async function cloudInit(){
   }catch(e){ $("#sbSub").textContent="المزامنة محتاجة نت أول مرة. افتح التطبيق وإنت متوصل."; return; }
   fb=firebase.initializeApp(FB_CFG);
   try{ await firebase.firestore().enablePersistence({synchronizeTabs:true}); }catch(e){}
-  firebase.auth().onAuthStateChanged(u=>{ fbUser=u; if(u) connectHouse(u).catch(err=>{ console.error(err); $("#sbSub").textContent="حصلت مشكلة في الاتصال بالسيرفر. جرّب تاني."; }); else signedOutUI(); });
+  firebase.auth().onAuthStateChanged(u=>{ fbUser=u; setGate(!u); if(u) connectHouse(u).catch(err=>{ console.error(err); $("#sbSub").textContent="حصلت مشكلة في الاتصال بالسيرفر. جرّب تاني."; }); else signedOutUI(); });
 }
 function signedOutUI(){
   viewAs=null;
@@ -2276,7 +2304,7 @@ $("#sbLogin").addEventListener("click",async()=>{
   }
 });
 $("#sbMembers").addEventListener("click",()=>showTab("users"));
-$("#sbLogout").addEventListener("click",async()=>{ flushAll(); try{ await firebase.auth().signOut(); }catch(e){} try{ const FA=NP("FirebaseAuthentication"); FA&&await FA.signOut(); }catch(e){} toast("اتعمل تسجيل خروج. الداتا لسه على الموبايل ده."); });
+$("#sbLogout").addEventListener("click",async()=>{ flushAll(); try{ await firebase.auth().signOut(); }catch(e){} try{ const FA=NP("FirebaseAuthentication"); FA&&await FA.signOut(); }catch(e){} toast("اتعمل تسجيل خروج"); });
 async function connectHouse(u){
   const db=firebase.firestore(), email=(u.email||"").toLowerCase();
   $("#sbSub").textContent="بيوصل للسيرفر…"; $("#sbLogin").hidden=true;
@@ -2910,7 +2938,8 @@ function permForRole(r,p){ if(r==="admin") return PERM_EDITABLE[p]?"edit":"view"
   const v=house&&house.perms&&house.perms[r]&&house.perms[r][p];
   const d=v||((DEF_OFF[r]&&DEF_OFF[r].has(p))?"none":DEF_EDIT.has(p)?"edit":r==="viewer"?"view":(PERM_EDITABLE[p]?"edit":"view"));
   return d==="edit"&&!PERM_EDITABLE[p]?"view":d; }
-function permOf(p){ return permForRole(myRole(),p); }
+const EDITOR_NEVER=new Set(["owed"]); // «فلوس ليا برا»: never for editors, whatever the grid says
+function permOf(p){ const r=myRole(); if(r==="editor"&&EDITOR_NEVER.has(p)) return "none"; return permForRole(r,p); }
 const canSee=p=>p==="totals"?isAdmin():(!(p in PERM_EDITABLE)||permOf(p)!=="none"); // income & what is left of it: admin only, always
 const canEditP=p=>permOf(p)==="edit";
 const canEditKey=k=>k==="commits"?canEditP("data"):k==="savings"?canEditP("savings"):k==="owed"?canEditP("owed"):(canEditP("month")||canEditP("months"));
@@ -3017,6 +3046,7 @@ function renderPermGrid(){
   const admin=isAdmin(), P=(house&&house.perms)||{};
   const val=(r,k)=>{ const v=P[r]&&P[r][k]; const d=v||((DEF_OFF[r]&&DEF_OFF[r].has(k))?"none":r==="viewer"?"view":(PERM_EDITABLE[k]?"edit":"view")); return d==="edit"&&!PERM_EDITABLE[k]?"view":d; };
   const cell=(r,k,what)=>{ const v=val(r,k);
+    if(r==="editor"&&EDITOR_NEVER.has(k)) return `<td${what==="see"?' class="gsep"':""}><button type="button" class="pk off" disabled aria-label="ممنوع للمحرر">✗</button></td>`;
     if(what==="edit"&&!PERM_EDITABLE[k]) return `<td${what==="see"?' class="gsep"':""}><button type="button" class="pk na" disabled aria-label="عرض بس">–</button></td>`;
     const on=what==="see"?v!=="none":v==="edit";
     return `<td${what==="see"?' class="gsep"':""}><button type="button" class="pk ${on?"on":"off"}" ${admin?"":"disabled"} data-pr="${r}" data-pk="${k}" data-pw="${what}" aria-pressed="${on}" aria-label="${ROLE_N[r]} ${what==="see"?"يشوف":"يعدّل"}">${on?"✓":"✗"}</button></td>`; };
@@ -3241,14 +3271,23 @@ $("#sbUserLogin").addEventListener("click",()=>{ $("#ulForm").hidden=!$("#ulForm
 $("#ulForm").addEventListener("submit",async e=>{
   e.preventDefault(); e.stopImmediatePropagation();
   if(!fb){ toast("استنى ثانية… المزامنة لسه بتحمّل"); return; }
-  const u=$("#ulUser").value.trim(), pw=$("#ulPass").value;
-  if(!/^[a-z0-9._-]{2,30}$/i.test(u)){ $("#ulErr").textContent="اسم المستخدم حروف إنجليزي وأرقام بس"; return; }
-  $("#ulErr").textContent="بيدخل…"; $("#ulGo").disabled=true;
-  try{ await firebase.auth().signInWithEmailAndPassword(await loginEmailFor(u),pw); $("#ulPass").value=""; $("#ulErr").textContent=""; $("#ulForm").hidden=true;
-    try{ localStorage.setItem("house-budget-askbio","1"); }catch(x){} }
-  catch(x){ $("#ulErr").textContent=authMsg(x); }
-  finally{ $("#ulGo").disabled=false; }
+  if(await userLogin($("#ulUser"),$("#ulPass"),$("#ulErr"),$("#ulGo"))) $("#ulForm").hidden=true;
 },true);
+async function userLogin(uEl,pEl,errEl,btn){
+  const u=uEl.value.trim(), pw=pEl.value;
+  if(!/^[a-z0-9._-]{2,30}$/i.test(u)){ errEl.textContent="اسم المستخدم حروف إنجليزي وأرقام بس"; return false; }
+  errEl.textContent="بيدخل…"; btn.disabled=true;
+  try{ await firebase.auth().signInWithEmailAndPassword(await loginEmailFor(u),pw); pEl.value=""; errEl.textContent="";
+    try{ localStorage.setItem("house-budget-askbio","1"); }catch(x){} return true; }
+  catch(x){ errEl.textContent=authMsg(x); return false; }
+  finally{ btn.disabled=false; }
+}
+$("#agForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!fb){ $("#agErr").textContent="محتاج نت عشان تسجّل دخول… جرّب تاني بعد ثانية"; return; }
+  await userLogin($("#agUser"),$("#agPass"),$("#agErr"),$("#agGo"));
+});
+$("#agGoogle").addEventListener("click",()=>{ if(!fb){ $("#agErr").textContent="محتاج نت عشان تسجّل دخول… جرّب تاني بعد ثانية"; return; } $("#sbLogin").click(); });
 $("#pwForm").addEventListener("submit",async e=>{
   if(house&&fbUser&&!isAdmin()){ e.preventDefault(); toast("تغيير الباسورد من المدير بس"); return; }
   e.preventDefault(); e.stopImmediatePropagation();
