@@ -42,6 +42,7 @@ Keep the previous version easy to restore (git history). For a big visual change
 - **Owed money** («فلوس ليا برا»): never for editors — `EDITOR_NEVER` in `permOf()`; its grid cells are locked for editors. Viewers follow the grid.
 - **Signed out → login page**: `#authGate` covers the app (`setGate()`, flag `house-budget-signedout` so it shows instantly on reopen) until username/password or Google sign-in.
 - **No flash of hidden stuff on open**: `setBoot()` hides the app behind «بيحمّل…» (`html.booting`) on devices whose last user wasn't the admin (`house-budget-role` cache) and after any sign-in, until the house snapshot has run `applyRole()` + `applyHideRules()`.
+- **Commitments per person**: always loop over `visCommits()` (not `state.commits`) in anything a person sees — pages, item dropdown, «add due», new month, PDF, alerts, phone reminders. Hidden ones come from `cmtHidden()` (`house.cview[role].ids` + name rules).
 - **Home dashboard** (admin only; editors/viewers get the classic tiles): `renderDash()` (cards: month ring, sections, months trend, commitments, biggest items; each card has `data-go` to its page) + compact shortcut tiles `.grid6.mini`.
 - **Saving a month** («إدخال», `#saveMonth`) opens the summary on that month.
 - **App lock**: fingerprint / face / phone PIN. Native uses `@capgo/capacitor-native-biometric` with `allowedBiometryTypes:[3,4,5,7]` (7 = device PIN); web uses WebAuthn.

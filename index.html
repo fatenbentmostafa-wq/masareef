@@ -1443,6 +1443,8 @@ const AMT=i=>i&&i.void?0:(+i.cost||0);
 const sumItems=m=>m.items.reduce((a,i)=>a+AMT(i),0);
 const sumPaid=m=>m.items.reduce((a,i)=>a+(i.paid?AMT(i):0),0);
 const commitById=id=>state.commits.find(c=>c.id===id);
+// the commitments this person may see (admin: all; editor/viewer: what the admin allowed in «الالتزامات اللي يشوفها»)
+const visCommits=()=>state.commits.filter(c=>typeof cvHidden!=="function"||!cvHidden(c.id));
 const isDebt=c=>c&&c.type==="مديونية";
 const activeIn=(c,k)=>(c.start||"")<=k&&(isDebt(c)||k<=c.end);
 const isDone=c=>commitStats(c).leftN<=0;
@@ -1495,8 +1497,8 @@ function loadDraft(k){
 }
 function touch(){ draft.dirty=true; drafts[cur]=draft; saveDrafts(); dirtyUI(); }
 function commitOptions(sel){
-  const opts=state.commits.map(c=>`<option value="${c.id}" ${c.id===sel?"selected":""}>${esc(c.type)}: ${esc(c.name)}</option>`).join("");
-  return `<option value="">مش مربوط بالتزام</option>${opts}${state.commits.length?"":'<option value="__new">+ سجّل التزام في صفحة الداتا</option>'}`;
+  const opts=visCommits().map(c=>`<option value="${c.id}" ${c.id===sel?"selected":""}>${esc(c.type)}: ${esc(c.name)}</option>`).join("");
+  return `<option value="">مش مربوط بالتزام</option>${opts}${visCommits().length?"":'<option value="__new">+ سجّل التزام في صفحة الداتا</option>'}`;
 }
 const UP='<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>', DOWN='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
 const rowHtml=(i,first,last)=>`
@@ -1552,7 +1554,7 @@ function formButtons(){
   sel.innerHTML=srcs.map(k=>`<option value="${k}">${monthName(k)} (${state.months[k].items.length} بند)</option>`).join("");
   const before=srcs.find(k=>k<cur);
   sel.value=srcs.includes(keep)?keep:(before||srcs[0]||"");
-  const ad=$("#addDue"); if(ad) ad.disabled=!state.commits.some(c=>stillDue(c,cur)&&!draft.items.some(i=>i.cid===c.id));
+  const ad=$("#addDue"); if(ad) ad.disabled=!visCommits().some(c=>stillDue(c,cur)&&!draft.items.some(i=>i.cid===c.id));
 }
 function renderTotals(){
   const m=draft||loadDraft(cur), total=sumItems(m), paid=sumPaid(m), inc=+m.income||0;
@@ -1614,7 +1616,7 @@ $("#items").addEventListener("click",e=>{
   if(addB){ const it=blankItem(addB.dataset.add); const sameSec=draft.items.filter(i=>i.sec===it.sec); const lastIdx=sameSec.length?draft.items.indexOf(sameSec[sameSec.length-1])+1:draft.items.length;
     draft.items.splice(lastIdx,0,it); touch(); renderForm("#n-"+it.id); return; }
   if(e.target.closest("#addDue")){
-    state.commits.filter(c=>stillDue(c,cur)&&!draft.items.some(i=>i.cid===c.id))
+    visCommits().filter(c=>stillDue(c,cur)&&!draft.items.some(i=>i.cid===c.id))
       .forEach(c=>fillRow({name:c.name,cost:String(c.monthly),paid:false,cid:c.id,sec:"commit"}));
     touch(); renderForm(); return;
   }
@@ -1975,7 +1977,7 @@ $("#nmGo").addEventListener("click",()=>{
   if(state.months[k]){ cur=k; showTab("month"); return; }
   const from=$("#nmFrom").value, src=from?state.months[from]:null;
   const items=src?copyItems(src.items,k,$("#nmCost").checked):[];
-  state.commits.filter(c=>!isDebt(c)&&commitDueIn(c,k)&&!items.some(i=>i.cid===c.id))
+  visCommits().filter(c=>!isDebt(c)&&commitDueIn(c,k)&&!items.some(i=>i.cid===c.id))
     .forEach(c=>items.push({id:uid(),name:c.name,cost:String(c.monthly),paid:false,cid:c.id,sec:"commit"}));
   if(!src) [["basic",4],["external",2]].forEach(([sec,n])=>{for(let x=0;x<n;x++) items.push(blankItem(sec))});
   drafts[k]={income:src?src.income:"",items,dirty:true}; saveDrafts();
@@ -2006,7 +2008,7 @@ function reportHtmlInner(k){
   const rows=SECS.map(([sk,sn])=>{ const its=m.items.filter(i=>secOf(i)===sk); if(!its.length) return "";
     return `<tr><td colspan="5" style="font-weight:700;color:#0E6E62;background:#EEF2F0;border-bottom:0">${sn} — ${n(its.reduce((a,i)=>a+AMT(i),0))}</td></tr>`+
     its.map(i=>`<tr><td class="n">${++x}</td><td style="font-weight:700">${esc(i.name)||"—"}</td><td>${i.cid?esc(typeOf(commitById(i.cid))||"التزام"):sn}</td><td class="n"${i.void?' style="text-decoration:line-through;color:#999"':""}>${n(i.cost)}</td><td class="${i.void?"no":i.paid?"ok":"no"}">${i.void?"ملغي":i.paid?"اتدفع ✓":"لسه"}</td></tr>`).join("")}).join("");
-  const cs=state.commits.filter(c=>activeIn(c,k));
+  const cs=visCommits().filter(c=>activeIn(c,k));
   const crow=cs.map(c=>{const s=commitStats(c);return s.debt
     ? `<tr><td>${esc(c.name)}</td><td>مديونية</td><td class="n">—</td><td class="n">${n(s.paidAmt)}</td><td class="n">—</td><td class="n">${n(s.leftAmt)}</td></tr>`
     : `<tr><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td class="n">${n(c.monthly)}</td><td class="n">${s.paidN} / ${s.totalM}</td><td class="n">${s.leftN}</td><td class="n">${n(s.leftAmt)}</td></tr>`}).join("");
@@ -2605,7 +2607,7 @@ function notifications(){
   state.owed.filter(o=>owLeft(o)&&o.due).forEach(o=>{ const d=daysTo(o.due);
     if(d<0) out.push({t:`${o.who}: متأخر ${-d} يوم`,v:owLeft(o),go:"owed",lvl:2});
     else if(d<=7) out.push({t:`${o.who}: ميعاده ${d===0?"النهارده":d===1?"بكره":"بعد "+d+" يوم"}`,v:owLeft(o),go:"owed",lvl:1}); });
-  state.commits.filter(c=>stillDue(c,nowK)&&!commitStats(c).paidKeys.includes(nowK))
+  visCommits().filter(c=>stillDue(c,nowK)&&!commitStats(c).paidKeys.includes(nowK))
     .forEach(c=>out.push({t:`${c.name}: قسط الشهر ده لسه`,v:+c.monthly||0,go:"commits",lvl:1}));
   if(!state.months[nowK]) out.push({t:`${monthName(nowK)} لسه ماتسجلش`,v:null,go:"months",lvl:0});
   return out;
@@ -3433,7 +3435,7 @@ function nfPushLocal(o){ if(nf.local.some(x=>x.id===o.id)) return; nf.local.unsh
 const monthStartISO=k=>new Date(+k.slice(0,4),+k.slice(5,7)-1,1,9).toISOString();
 function nfAlerts(){
   const out=[], nowK=nowKey(), nextK=addMonths(nowK,1), today=todayISO();
-  for(const c of state.commits){
+  for(const c of visCommits()){
     if(c.type==="مديونية") continue;
     if(c.start&&c.end&&c.start<=nowK&&nowK<=c.end){ const p=paySchedule(c).find(x=>x.k===nowK);
       if(p&&!p.paid) out.push({id:`due:${c.id}:${nowK}`,t:"alert",ic:"💳",title:`${c.type==="جمعية"?"قسط جمعية":"قسط"} «${c.name}» لسه ما اتدفعش`,body:`${monthName(nowK)} · ${fmt(+c.monthly||0)} ج.م`,at:monthStartISO(nowK),go:"commits"}); }
@@ -3521,7 +3523,7 @@ const remindOn=()=>{ try{ return localStorage.getItem(RM_KEY)!=="0"; }catch(e){ 
 function reminderPlan(){
   const list=[], now=new Date(), nowK=nowKey(), nextK=addMonths(nowK,1), at=(y,m,d)=>new Date(y,m,d,10,0,0);
   const kd=k=>[+k.slice(0,4),+k.slice(5,7)-1];
-  for(const c of (canSee("commits")||canSee("data")?state.commits:[])){
+  for(const c of (canSee("commits")||canSee("data")?visCommits():[])){
     if(c.type==="مديونية"||!c.start||!c.end) continue;
     const sch=paySchedule(c);
     const cn=sch.find(x=>x.k===nowK); if(cn&&!cn.paid){ const [y,m]=kd(nowK), pd=PAYDAY(); const d=pd>1?at(y,m,pd-1):at(y,m+1,0); if(d>now) list.push({at:d,title:`قسط «${c.name}» لسه ما اتدفعش`,body:`${monthName(nowK)} · ${fmtReal(+c.monthly||0)} ج.م`}); }
