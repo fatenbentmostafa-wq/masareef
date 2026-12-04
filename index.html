@@ -849,6 +849,8 @@ header.ne #saveNow{display:none!important}
 .df-msg{color:#ccc;text-align:center;padding:40px 16px}
 
 .visb{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:9px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:.78rem;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.spb{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:9px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:.78rem;white-space:nowrap}
+.spb.on{border-style:solid;border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:700}
 .visb.on{border-style:solid;border-color:#E8B84B;color:#E8B84B;background:rgba(232,184,75,.12);font-weight:700}
 .row.priv{box-shadow:inset -3px 0 0 #E8B84B}
 .row.locked .name,.row.locked .cost,.row.locked select,.row.locked .chk,.row.locked .x,.row.locked .mv,.row.locked .voidb,.row.locked [data-att]:not(.has){pointer-events:none;opacity:.6}
@@ -1503,6 +1505,7 @@ function flush(key){
     const mk=key.slice(2); const m=state.months[mk];
     if(m&&isAdmin()&&house) applyRulesToMonth(m);
     if(isAdmin()&&privColl()) syncPrivate(mk,m).catch(e=>console.warn("private",e));
+    if(isAdmin()) syncSpentExtras(mk,m);
     return m? backend.doc("month-"+mk).set(clean({...m,items:m.items.filter(i=>!i.priv)})) : backend.doc("month-"+mk).delete();
   }).catch(e=>{ setStatus(e&&e.code==="quota_exceeded"?"المساحة امتلأت":"ماتحفظش، جرّب تاني"); });
 }
@@ -1634,6 +1637,14 @@ const closeSecs=()=>{secOpen={basic:false,commit:false,external:false}};
 function loadDraft(k){
   if(drafts[k]){ drafts[k].items.forEach(i=>i.sec=secOf(i)); return drafts[k]; }
   const s=state.months[k];
+  // a month that isn't saved yet starts from the last saved month before it: same items and amounts, ticks empty
+  if(!s&&canEditP("month")&&!(mvHidden(k)&&!isAdmin())){
+    const prev=Object.keys(state.months).filter(x=>x<k&&!mvHidden(x)&&state.months[x].items.some(i=>!isEmpty(i))).sort().pop();
+    if(prev){ const items=copyItems(state.months[prev].items,k,true);
+      visCommits().filter(c=>!isDebt(c)&&commitDueIn(c,k)&&!items.some(i=>i.cid===c.id))
+        .forEach(c=>items.push({id:uid(),name:c.name,cost:String(c.monthly),paid:false,cid:c.id,sec:"commit"}));
+      return drafts[k]={income:state.months[prev].income,items,dirty:false,from:prev}; }
+  }
   const items=s? s.items.map(i=>({...i,sec:secOf(i)})) : [];
   if(!s) [["basic",4],["commit",3],["external",3]].forEach(([sec,n])=>{for(let x=0;x<n;x++) items.push(blankItem(sec))});
   return drafts[k]={income:s?s.income:"",items,dirty:false};
@@ -1657,6 +1668,7 @@ const rowHtml=(i,first,last)=>`
       ${i.sec==="external"?`<input type="date" class="idate" id="d-${i.id}" value="${esc(i.date||"")}" aria-label="تاريخ المصروف" title="تاريخ المصروف">`:""}
       ${i.sec==="commit"?`<select class="lk" id="l-${i.id}" aria-label="ربط بالتزام">${commitOptions(i.cid)}</select>`:""}
       ${i.priv&&!isAdmin()?'<span class="privtag">🔒 بند خاص</span>':""}${isAdmin()&&house&&fbUser?`<button type="button" class="visb${i.priv?" on":""}" data-vis>${i.priv?"🔒 "+visLabel(i):"👁 الكل يشوفه"}</button>`:""}
+      ${isAdmin()&&house&&fbUser&&i.sec==="basic"?`<button type="button" class="spb${spOn(i)?" on":""}" data-spt aria-pressed="${spOn(i)}">${spOn(i)?"📤 في اللي اتصرف ✓":"📤 مش في اللي اتصرف"}</button>`:""}
       <button type="button" class="voidb${i.void?" on":""}" data-void aria-pressed="${i.void?"true":"false"}">${i.void?"ملغي ✕":"ملغي"}</button>
       <button type="button" class="attb${(i.att||[]).length?" has":""}" data-att aria-label="رفع المستند"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg>${(i.att||[]).length?`المستند (${i.att.length})`:"رفع المستند"}</button>${(i.att||[]).length?`<button type="button" class="attb has shb" data-share aria-label="شير"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg>شير</button>`:""}
     </div>
@@ -1674,6 +1686,7 @@ function renderForm(focusSel){
   $("#formNote").textContent=blk?"الشهر ده مش متاح لك — بيظهر بصفر."
     :state.months[cur]
     ? (draft.dirty?"فيه تعديلات لسه ماتسجلتش. دوس حفظ فوق أو إدخال تحت.":"الشهر ده متسجل. لو عدّلت فيه دوس حفظ.")
+    : draft.from&&!draft.dirty?`البنود والمبالغ اتنقلت من ${monthName(draft.from)}. عدّل اللي محتاج ودوس إدخال.`
     : "اكتب البنود في كل قسم وفي الآخر دوس إدخال.";
   $("#items").innerHTML=SECS.map(([k,n])=>{
     const its=draft.items.filter(i=>i.sec===k&&itemOkForView(i)), filled=its.filter(i=>!isEmpty(i)).length;
@@ -2086,7 +2099,7 @@ function copyItems(items,k,withCost){
   return items
     .filter(i=>!i.cid||(commitById(i.cid)&&commitDueIn(commitById(i.cid),k)))
     .filter(i=>!i.priv||isAdmin())
-    .map(i=>({id:uid(),name:i.name,cost:withCost?i.cost:"",paid:false,cid:i.cid||"",sec:secOf(i),...(i.priv?{priv:JSON.parse(JSON.stringify(i.priv))}:{})}));
+    .map(i=>({id:uid(),name:i.name,cost:withCost?i.cost:"",paid:false,cid:i.cid||"",sec:secOf(i),...(i.sp!=null?{sp:i.sp}:{}),...(i.priv?{priv:JSON.parse(JSON.stringify(i.priv))}:{})}));
 }
 function nextFreeMonth(){
   const keys=Object.keys(state.months).filter(k=>state.months[k].items.length).sort();
@@ -2331,7 +2344,20 @@ function spTotals(b){ if(!b) return {tr:0,out:0,left:0}; const keys=new Set([...
 // items the admin removed from an editor's page — per month only: state.spentHid[email][month] = ["i:<item id>","c:<commitment id>"]
 const spHidMap=em=>{ const all=state.spentHid||(state.spentHid={}); const v=all[em]; return v&&!Array.isArray(v)?v:(all[em]={}); };
 const spHid=(em,k)=>spHidMap(em)[k||spMonthK]||[];
-function spItemsFor(k,all){ const m=state.months[k], h=all?[]:spHid(spFor,k); return (m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&spItemVisible(i,spFor)):[]).filter(i=>!h.includes("i:"+i.id)); }
+function spItemsFor(k,all){ const m=state.months[k], h=all?[]:spHid(spFor,k);
+  const base=m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&i.sp!==false&&(i.sp===true||spItemVisible(i,spFor))):[];
+  // items hidden from the editor on the month page that the admin sent to his «اللي اتصرف» (📤): he can't read the private item, so the admin copies name + amount here
+  const ex=(((state.spentExtra||{})[spFor]||{})[k]||[]).filter(x=>x&&x.id&&!base.some(i=>i.id===x.id)&&!(m&&m.items.some(i=>i.id===x.id&&i.sp===false)));
+  return [...base,...ex.map(x=>({id:x.id,name:x.name||"بند",cost:x.cost,sec:"basic"}))].filter(i=>!h.includes("i:"+i.id)); }
+// 📤 on a month row (admin): is this item on the editors' «اللي اتصرف» page? default = what the month page already shows them
+const spDefault=i=>!hiddenRolesFor(i.name).includes("editor")&&(!i.priv||(i.priv.roles?i.priv.roles.includes("editor"):(i.priv.allow||[]).length>0));
+const spOn=i=>i.sp===true||(i.sp!==false&&spDefault(i));
+// admin: copy the 📤 items each editor can't read (private ones) into his spent doc as extra:{month:[{id,name,cost}]}
+function syncSpentExtras(mk,m){ if(!houseRef||viewAs||!fbUser) return;
+  spEditors().forEach(em=>{ const list=(m?m.items:[]).filter(i=>i.sp===true&&secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&!spItemVisible(i,em)).map(i=>({id:i.id,name:String(i.name||""),cost:+i.cost||0}));
+    const ex=(state.spentExtra||(state.spentExtra={})), cur0=(ex[em]||{})[mk]||[]; if(JSON.stringify(cur0)===JSON.stringify(list)) return;
+    (ex[em]||(ex[em]={}))[mk]=list;
+    houseRef.collection("spent").doc(em).set({extra:{[mk]:list}},{mergeFields:[new firebase.firestore.FieldPath("extra",mk)]}).catch(e=>console.warn("spent extra",e&&e.code)); }); }
 // exactly what the month page hides from this editor: private items not allowed for him (by role or by person) and items under a «hide by name» rule
 function spItemVisible(i,em){
   if(!em) return false;
@@ -2411,6 +2437,7 @@ function spFromDocs(docs){
       v.hid.forEach(t=>{ if(t.startsWith("c:")) l.push(t); else if(m0) m0.items.filter(i=>String(i.name).trim()===t.slice(2)).forEach(i=>l.push("i:"+i.id)); });
       hidAll[d.id]={[k0]:l}; } });
   state.spentHid=hidAll;
+  const exAll={}; docs.forEach(d=>{ const v=d.data()||{}; if(v.extra&&typeof v.extra==="object") exAll[d.id]=v.extra; }); state.spentExtra=exAll;
   state.spent=out; saveLocal();
   const a=document.activeElement;
   if(tab==="spent"&&!(a&&a.tagName==="INPUT"&&$("#tab-spent").contains(a))) renderSpent();
@@ -3086,6 +3113,12 @@ function syncAttToSaved(it){
   saveLocal(); schedule("m:"+cur,0); return true;
 }
 $("#items").addEventListener("click",e=>{
+  const stb=e.target.closest("[data-spt]");
+  if(stb){ if(!isAdmin()) return; const r=stb.closest(".row"), si=draft.items.find(i=>i.id===r.dataset.id); if(!si) return;
+    si.sp=!spOn(si); touch();
+    const m=state.months[cur], sv=m&&m.items.find(x=>x.id===si.id);
+    if(sv){ sv.sp=si.sp; saveLocal(); schedule("m:"+cur,0); }
+    renderForm(); toast(si.sp?"البند هيظهر للمحرر في «اللي اتصرف» ✓":"البند اتشال من «اللي اتصرف» عند المحرر"+(sv?"":" — دوس إدخال علشان يتسجل")); return; }
   const vb=e.target.closest("[data-void]");
   if(vb){ const r=vb.closest(".row"), vi=draft.items.find(i=>i.id===r.dataset.id); if(!vi) return;
     vi.void=!vi.void; if(!vi.void) delete vi.void; touch(); renderForm(); toast(vi.void?"البند اتلغى ومش هيتحسب في المصاريف":"رجع البند يتحسب تاني"); return; }
