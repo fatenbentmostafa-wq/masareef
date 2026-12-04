@@ -2330,7 +2330,15 @@ function spTotals(b){ if(!b) return {tr:0,out:0,left:0}; const keys=new Set([...
 // main items the admin removed from an editor's page: "n:<item name>" (this and every later month) or "c:<commitment id>"
 const spHid=em=>((state.spentHid||{})[em])||[];
 const spTok=key=>{ if(key.startsWith("c:")) return key; const id=key.slice(2), m=state.months[spMonthK], it=m&&m.items.find(i=>i.id===id); return "n:"+String(it?it.name:id).trim(); };
-function spItemsFor(k,all){ const m=state.months[k], h=all?[]:spHid(spFor); return (m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&(!i.priv||!i.priv.roles||i.priv.roles.includes("editor"))):[]).filter(i=>!h.includes("n:"+String(i.name).trim())); }
+function spItemsFor(k,all){ const m=state.months[k], h=all?[]:spHid(spFor); return (m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&spItemVisible(i,spFor)):[]).filter(i=>!h.includes("n:"+String(i.name).trim())); }
+// exactly what the month page hides from this editor: private items not allowed for him (by role or by person) and items under a «hide by name» rule
+function spItemVisible(i,em){
+  if(!em) return false;
+  if(typeof hiddenRolesFor==="function"&&hiddenRolesFor(i.name).includes("editor")) return false;
+  if(!i.priv) return true;
+  if(i.priv.roles) return i.priv.roles.includes("editor");
+  return (i.priv.allow||[]).includes(em);
+}
 function spCommitsFor(k,all){ const h=all?[]:spHid(spFor); return state.commits.filter(c=>!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c)&&!h.includes("c:"+c.id)); }
 function renderSpent(){
   const admin=isAdmin(), eds=spEditors();
