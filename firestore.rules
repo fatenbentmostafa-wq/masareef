@@ -1,5 +1,5 @@
 rules_version = '2';
-// published automatically from GitHub (.github/workflows/firebase-rules.yml)
+// published automatically from GitHub (.github/workflows/firebase-rules.yml) — do not edit in the console
 service cloud.firestore {
   match /databases/{database}/documents {
     function isPw() { return request.auth.token.firebase.sign_in_provider == 'password'; }
