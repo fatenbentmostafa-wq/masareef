@@ -2385,9 +2385,11 @@ function spSave(part){
   saveLocal(); if(viewAs||!houseRef||!spFor) return;
   const k=spMonthK, b=spBook(k,spFor,true), ref=houseRef.collection("spent").doc(spFor);
   const val=part==="tr"?JSON.parse(JSON.stringify(b.tr||[])):JSON.parse(JSON.stringify({pay:b.pay||{},sub:b.sub||{},ext:(b.ext||[]).filter(x=>x.name||x.cost)}));
-  ref.update(new firebase.firestore.FieldPath(part,k),val).catch(e=>{
-    if(e&&e.code==="not-found") return ref.set({[part]:{[k]:val}},{merge:true});
-    throw e; }).catch(()=>toast("ماتحفظش على السيرفر، اتأكد من النت"));
+  // set + mergeFields: creates the doc the first time and replaces only this month's part afterwards
+  // (update() on a missing doc is refused by the rules as permission-denied, so it never got created)
+  ref.set({[part]:{[k]:val}},{mergeFields:[new firebase.firestore.FieldPath(part,k)]})
+    .catch(e=>{ const c=e&&e.code||""; console.warn("spent save",c,e);
+      toast(c==="permission-denied"?"ماتحفظش: السيرفر رفض الحفظ (صلاحيات)":c==="unavailable"?"ماتحفظش على السيرفر، اتأكد من النت":"ماتحفظش على السيرفر ("+c+")"); });
 }
 function spFromDocs(docs){
   const out={};
