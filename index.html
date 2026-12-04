@@ -2328,9 +2328,10 @@ function spTotals(b){ if(!b) return {tr:0,out:0,left:0}; const keys=new Set([...
   const tr=spSum((b.tr||[]).map(t=>t.amt)), out=spSum([...keys].map(k=>spPaid(b,k)))+spSum((b.ext||[]).map(x=>x.cost)); return {tr,out,left:tr-out}; }
 // what the editor sees in the month: basic items and commitments not hidden from editors
 // main items the admin removed from an editor's page: "n:<item name>" (this and every later month) or "c:<commitment id>"
-const spHid=em=>((state.spentHid||{})[em])||[];
-const spTok=key=>{ if(key.startsWith("c:")) return key; const id=key.slice(2), m=state.months[spMonthK], it=m&&m.items.find(i=>i.id===id); return "n:"+String(it?it.name:id).trim(); };
-function spItemsFor(k,all){ const m=state.months[k], h=all?[]:spHid(spFor); return (m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&spItemVisible(i,spFor)):[]).filter(i=>!h.includes("n:"+String(i.name).trim())); }
+// items the admin removed from an editor's page — per month only: state.spentHid[email][month] = ["i:<item id>","c:<commitment id>"]
+const spHidMap=em=>{ const all=state.spentHid||(state.spentHid={}); const v=all[em]; return v&&!Array.isArray(v)?v:(all[em]={}); };
+const spHid=(em,k)=>spHidMap(em)[k||spMonthK]||[];
+function spItemsFor(k,all){ const m=state.months[k], h=all?[]:spHid(spFor,k); return (m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&spItemVisible(i,spFor)):[]).filter(i=>!h.includes("i:"+i.id)); }
 // exactly what the month page hides from this editor: private items not allowed for him (by role or by person) and items under a «hide by name» rule
 function spItemVisible(i,em){
   if(!em) return false;
@@ -2339,7 +2340,7 @@ function spItemVisible(i,em){
   if(i.priv.roles) return i.priv.roles.includes("editor");
   return (i.priv.allow||[]).includes(em);
 }
-function spCommitsFor(k,all){ const h=all?[]:spHid(spFor); return state.commits.filter(c=>!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c)&&!h.includes("c:"+c.id)); }
+function spCommitsFor(k,all){ const h=all?[]:spHid(spFor,k); return state.commits.filter(c=>!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c)&&!h.includes("c:"+c.id)); }
 function renderSpent(){
   const admin=isAdmin(), eds=spEditors();
   const keys=[...new Set([nowKey(),...Object.keys(state.months)])].filter(x=>!mvHidden(x)).sort().reverse();
@@ -2370,7 +2371,7 @@ function renderSpent(){
       <span class="nm">${esc(name)}</span><b class="got ${got>plan&&plan?"over":got&&got>=plan?"ok":""}">${got?money(got):"—"}</b>
       <span class="pl">الإجمالي ${fmt(plan)}${subs.length?` · ${subs.length} ${subs.length===1?"بند":"بنود"}`:""}</span>
       <span class="pb"><i class="${got>plan&&plan?"over":""}" style="width:${p}%"></i></span></summary>
-      <div class="sp-subs">${isAdmin()?`<button type="button" class="sp-hide" data-sphide="${esc(key)}">🗑 شيل البند ده من عند ${esc(personName(spFor))}</button>`:""}${old?`<div class="sp-ro-v">اتسجل قبل كده: <b>${money(got)}</b></div>`:""}
+      <div class="sp-subs">${isAdmin()?`<button type="button" class="sp-hide" data-sphide="${esc(key)}">🗑 شيل البند ده من عند ${esc(personName(spFor))} في ${monthName(spMonthK)} بس</button>`:""}${old?`<div class="sp-ro-v">اتسجل قبل كده: <b>${money(got)}</b></div>`:""}
         ${subs.map(x=>subRow(key,x)).join("")||(ro?`<p class="dempty">لسه ماسجّلش حاجة هنا.</p>`:"")}
         ${ro?"":`<button type="button" class="sp-add-row" data-spadd="${esc(key)}">+ بند جديد</button>`}</div></details>`; };
   const its=spItemsFor(k), cs=spCommitsFor(k);
@@ -2380,12 +2381,12 @@ function renderSpent(){
   const spSec=(k2,n,cnt,tot,body)=>`<details class="sec s-${k2} sp-sec2" data-spit="g:${k2}" ${spOpen.has("g:"+k2)?"open":""}>
       <summary>${CHEV}<span class="sname">${n}<span class="scount">${cnt} بند</span></span><span class="stot">${money(tot)}</span></summary>
       <div class="sbody">${body}</div></details>`;
-  const hidName=t=>{ if(t.startsWith("c:")){ const c=commitById(t.slice(2)); return c?c.name:"التزام"; } return t.slice(2); };
+  const hidName=t=>{ if(t.startsWith("c:")){ const c=commitById(t.slice(2)); return c?c.name:"التزام"; } const m=state.months[k], it=m&&m.items.find(i=>i.id===t.slice(2)); return it?(it.name||"بند"):"بند"; };
   $("#spSecs").innerHTML=`
     ${spSec("basic","مصروفات أساسية",its.length,sb,its.length?its.map(i=>card("i:"+i.id,i.name||"بند",AMT(i),"")).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`)}
     ${spSec("commit","التزامات",cs.length,sc,cs.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0,"")).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`)}
     ${spSec("external","مصروفات خارجية",extN,se,(ext.map(x=>subRow("ext",x)).join("")||`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`)+(ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`))}
-    ${hid.length?`<div class="sp-group sp-hidden"><h2>بنود شلتها من عند ${esc(personName(spFor))} <small>${hid.length}</small></h2>
+    ${hid.length?`<div class="sp-group sp-hidden"><h2>بنود شلتها من عند ${esc(personName(spFor))} في ${monthName(k)} <small>${hid.length}</small></h2>
       ${hid.map(t=>`<div class="sp-hrow"><span>${esc(hidName(t))}</span><button type="button" data-spunhide="${esc(t)}">رجّعه</button></div>`).join("")}</div>`:""}`;
 }
 // server: houses/{id}/spent/{editorEmail} = {tr:{"YYYY-MM":[transfers]}, rec:{"YYYY-MM":{pay,ext}}}; the admin writes tr, the editor writes rec
@@ -2404,7 +2405,12 @@ function spFromDocs(docs){
   docs.forEach(d=>{ const em=d.id, v=d.data()||{};
     Object.entries(v.tr||{}).forEach(([k,l])=>{ ((out[k]||(out[k]={}))[em]||(out[k][em]={tr:[],pay:{},ext:[]})).tr=l||[]; });
     Object.entries(v.rec||{}).forEach(([k,r])=>{ const b=(out[k]||(out[k]={}))[em]||(out[k][em]={tr:[],pay:{},ext:[]}); b.pay=(r&&r.pay)||{}; b.sub=(r&&r.sub)||{}; b.ext=(r&&r.ext)||[]; }); });
-  const hidAll={}; docs.forEach(d=>{ const v=d.data()||{}; if(Array.isArray(v.hid)) hidAll[d.id]=v.hid; }); state.spentHid=hidAll;
+  const hidAll={}; docs.forEach(d=>{ const v=d.data()||{};
+    if(v.hid&&!Array.isArray(v.hid)&&typeof v.hid==="object") hidAll[d.id]=v.hid;
+    else if(Array.isArray(v.hid)&&v.hid.length){ const k0=nowKey(), m0=state.months[k0], l=[];
+      v.hid.forEach(t=>{ if(t.startsWith("c:")) l.push(t); else if(m0) m0.items.filter(i=>String(i.name).trim()===t.slice(2)).forEach(i=>l.push("i:"+i.id)); });
+      hidAll[d.id]={[k0]:l}; } });
+  state.spentHid=hidAll;
   state.spent=out; saveLocal();
   const a=document.activeElement;
   if(tab==="spent"&&!(a&&a.tagName==="INPUT"&&$("#tab-spent").contains(a))) renderSpent();
@@ -2429,13 +2435,13 @@ $("#tab-spent").addEventListener("click",e=>{
 const spList=(b,key)=>key==="ext"?(b.ext||(b.ext=[])):((b.sub||(b.sub={}))[key]||(b.sub[key]=[]));
 $("#tab-spent").addEventListener("toggle",e=>{ const d=e.target.closest&&e.target.closest("[data-spit]"); if(!d) return; d.open?spOpen.add(d.dataset.spit):spOpen.delete(d.dataset.spit); },true);
 function spSaveHid(){ saveLocal(); if(viewAs||!houseRef||!spFor||!isAdmin()) return;
-  houseRef.collection("spent").doc(spFor).set({hid:spHid(spFor)},{merge:true}).catch(()=>toast("ماتحفظش على السيرفر، اتأكد من النت")); }
+  houseRef.collection("spent").doc(spFor).set({hid:spHidMap(spFor)},{mergeFields:["hid"]}).catch(()=>toast("ماتحفظش على السيرفر، اتأكد من النت")); }
 $("#tab-spent").addEventListener("click",e=>{
   if(!isAdmin()||viewAs) return;
   const h=e.target.closest("[data-sphide]"), u=e.target.closest("[data-spunhide]");
-  if(h){ const tok=spTok(h.dataset.sphide), all=state.spentHid||(state.spentHid={}); all[spFor]=[...new Set([...spHid(spFor),tok])];
-    spOpen.delete(h.dataset.sphide); spSaveHid(); renderSpent(); toast(`اتشال من عند ${personName(spFor)}`,()=>{ all[spFor]=spHid(spFor).filter(x=>x!==tok); spSaveHid(); renderSpent(); }); return; }
-  if(u){ const all=state.spentHid||(state.spentHid={}); all[spFor]=spHid(spFor).filter(x=>x!==u.dataset.spunhide); spSaveHid(); renderSpent(); toast("رجع تاني ✓"); return; }
+  if(h){ const tok=h.dataset.sphide, k=spMonthK, mp=spHidMap(spFor); mp[k]=[...new Set([...(mp[k]||[]),tok])];
+    spOpen.delete(tok); spSaveHid(); renderSpent(); toast(`اتشال من ${monthName(k)} بس`,()=>{ mp[k]=(mp[k]||[]).filter(x=>x!==tok); spSaveHid(); renderSpent(); }); return; }
+  if(u){ const k=spMonthK, mp=spHidMap(spFor); mp[k]=(mp[k]||[]).filter(x=>x!==u.dataset.spunhide); if(!mp[k].length) delete mp[k]; spSaveHid(); renderSpent(); toast("رجع تاني ✓"); return; }
 });
 $("#tab-spent").addEventListener("click",e=>{
   if(isAdmin()) return;
