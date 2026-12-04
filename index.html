@@ -321,6 +321,12 @@ details.cmd .sumq{margin-inline-start:auto;font-size:.8rem;color:var(--muted);wh
 .sp-row .rv{grid-column:2;grid-row:1/3;text-align:left;font-weight:700}
 .sp-row .x{grid-column:2;justify-self:end;font:inherit;font-size:.74rem;color:var(--neg);background:none;border:0;padding:0}
 .sp-group{margin:0 0 14px}
+.sp-hide{display:block;width:100%;margin:6px 0 8px;padding:8px;border-radius:10px;border:1px dashed rgba(255,138,128,.5);background:rgba(255,138,128,.08);color:var(--neg);font:inherit;font-size:.84rem;font-weight:700}
+.sp-hidden{background:var(--paper);border:1px dashed var(--line);border-radius:14px;padding:10px 14px}
+.sp-hidden>h2{margin:2px 0 6px;font-size:.92rem;color:var(--muted)}
+.sp-hrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.sp-hrow:first-of-type{border-top:0}
+.sp-hrow button{font:inherit;font-size:.8rem;font-weight:700;color:var(--accent);background:none;border:1px solid rgba(63,216,180,.4);border-radius:8px;padding:4px 12px}
 .sp-group>h2{display:flex;justify-content:space-between;align-items:baseline;margin:6px 4px 10px;font-size:1.02rem}
 .sp-group>h2 small{font-size:.8rem;color:var(--muted);font-weight:400}
 .sp-it{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px;--sc:var(--t1);--sc-s:var(--t1s)}
@@ -2288,8 +2294,11 @@ const spPaid=(b,key)=>{ const l=b&&b.sub&&b.sub[key]; return l&&l.length?spSum(l
 function spTotals(b){ if(!b) return {tr:0,out:0,left:0}; const keys=new Set([...Object.keys(b.pay||{}),...Object.keys(b.sub||{})]);
   const tr=spSum((b.tr||[]).map(t=>t.amt)), out=spSum([...keys].map(k=>spPaid(b,k)))+spSum((b.ext||[]).map(x=>x.cost)); return {tr,out,left:tr-out}; }
 // what the editor sees in the month: basic items and commitments not hidden from editors
-function spItemsFor(k){ const m=state.months[k]; return m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&(!i.priv||!i.priv.roles||i.priv.roles.includes("editor"))):[]; }
-function spCommitsFor(k){ return state.commits.filter(c=>!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c)); }
+// main items the admin removed from an editor's page: "n:<item name>" (this and every later month) or "c:<commitment id>"
+const spHid=em=>((state.spentHid||{})[em])||[];
+const spTok=key=>{ if(key.startsWith("c:")) return key; const id=key.slice(2), m=state.months[spMonthK], it=m&&m.items.find(i=>i.id===id); return "n:"+String(it?it.name:id).trim(); };
+function spItemsFor(k,all){ const m=state.months[k], h=all?[]:spHid(spFor); return (m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&(!i.priv||!i.priv.roles||i.priv.roles.includes("editor"))):[]).filter(i=>!h.includes("n:"+String(i.name).trim())); }
+function spCommitsFor(k,all){ const h=all?[]:spHid(spFor); return state.commits.filter(c=>!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c)&&!h.includes("c:"+c.id)); }
 function renderSpent(){
   const admin=isAdmin(), eds=spEditors();
   const keys=[...new Set([nowKey(),...Object.keys(state.months)])].filter(x=>!mvHidden(x)).sort().reverse();
@@ -2320,13 +2329,14 @@ function renderSpent(){
       <span class="nm">${esc(name)}</span><b class="got ${got>plan&&plan?"over":got&&got>=plan?"ok":""}">${got?money(got):"—"}</b>
       <span class="pl">الإجمالي ${fmt(plan)}${subs.length?` · ${subs.length} ${subs.length===1?"بند":"بنود"}`:""}</span>
       <span class="pb"><i class="${got>plan&&plan?"over":""}" style="width:${p}%"></i></span></summary>
-      <div class="sp-subs">${old?`<div class="sp-ro-v">اتسجل قبل كده: <b>${money(got)}</b></div>`:""}
+      <div class="sp-subs">${isAdmin()?`<button type="button" class="sp-hide" data-sphide="${esc(key)}">🗑 شيل البند ده من عند ${esc(personName(spFor))}</button>`:""}${old?`<div class="sp-ro-v">اتسجل قبل كده: <b>${money(got)}</b></div>`:""}
         ${subs.map(x=>subRow(key,x)).join("")||(ro?`<p class="dempty">لسه ماسجّلش حاجة هنا.</p>`:"")}
         ${ro?"":`<button type="button" class="sp-add-row" data-spadd="${esc(key)}">+ بند جديد</button>`}</div></details>`; };
   const its=spItemsFor(k), cs=spCommitsFor(k);
   const sb=spSum(its.map(i=>spPaid(b,"i:"+i.id))), sc=spSum(cs.map(c=>spPaid(b,"c:"+c.id))), se=spSum((b.ext||[]).map(x=>x.cost));
   const ext=(b.ext||[]).slice().sort((a,c)=>String(a.date||"9").localeCompare(String(c.date||"9")));
-  const extN=ext.length;
+  const extN=ext.length, hid=isAdmin()?spHid(spFor):[];
+  const hidName=t=>{ if(t.startsWith("c:")){ const c=commitById(t.slice(2)); return c?c.name:"التزام"; } return t.slice(2); };
   $("#spSecs").innerHTML=`
     <div class="sp-group"><h2>مصروفات أساسية <small>${money(sb)}</small></h2>${its.length?its.map(i=>card("i:"+i.id,i.name||"بند",AMT(i),"s-basic")).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`}</div>
     <div class="sp-group"><h2>التزامات <small>${money(sc)}</small></h2>${cs.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0,"s-commit")).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`}</div>
@@ -2335,7 +2345,9 @@ function renderSpent(){
       <span class="nm">مصروفات خارجية</span><b class="got">${se?money(se):"—"}</b>
       <span class="pl">${extN?`${extN} ${extN===1?"بند":"بنود"}`:"اللي اتصرف برا البنود"}</span></summary>
       <div class="sp-subs">${ext.map(x=>subRow("ext",x)).join("")||`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`}
-      ${ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`}</div></details></div>`;
+      ${ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`}</div></details></div>
+    ${hid.length?`<div class="sp-group sp-hidden"><h2>بنود شلتها من عند ${esc(personName(spFor))} <small>${hid.length}</small></h2>
+      ${hid.map(t=>`<div class="sp-hrow"><span>${esc(hidName(t))}</span><button type="button" data-spunhide="${esc(t)}">رجّعه</button></div>`).join("")}</div>`:""}`;
 }
 // server: houses/{id}/spent/{editorEmail} = {tr:{"YYYY-MM":[transfers]}, rec:{"YYYY-MM":{pay,ext}}}; the admin writes tr, the editor writes rec
 function spSave(part){
@@ -2351,6 +2363,7 @@ function spFromDocs(docs){
   docs.forEach(d=>{ const em=d.id, v=d.data()||{};
     Object.entries(v.tr||{}).forEach(([k,l])=>{ ((out[k]||(out[k]={}))[em]||(out[k][em]={tr:[],pay:{},ext:[]})).tr=l||[]; });
     Object.entries(v.rec||{}).forEach(([k,r])=>{ const b=(out[k]||(out[k]={}))[em]||(out[k][em]={tr:[],pay:{},ext:[]}); b.pay=(r&&r.pay)||{}; b.sub=(r&&r.sub)||{}; b.ext=(r&&r.ext)||[]; }); });
+  const hidAll={}; docs.forEach(d=>{ const v=d.data()||{}; if(Array.isArray(v.hid)) hidAll[d.id]=v.hid; }); state.spentHid=hidAll;
   state.spent=out; saveLocal();
   const a=document.activeElement;
   if(tab==="spent"&&!(a&&a.tagName==="INPUT"&&$("#tab-spent").contains(a))) renderSpent();
@@ -2374,6 +2387,15 @@ $("#tab-spent").addEventListener("click",e=>{
 });
 const spList=(b,key)=>key==="ext"?(b.ext||(b.ext=[])):((b.sub||(b.sub={}))[key]||(b.sub[key]=[]));
 $("#tab-spent").addEventListener("toggle",e=>{ const d=e.target.closest&&e.target.closest("[data-spit]"); if(!d) return; d.open?spOpen.add(d.dataset.spit):spOpen.delete(d.dataset.spit); },true);
+function spSaveHid(){ saveLocal(); if(viewAs||!houseRef||!spFor||!isAdmin()) return;
+  houseRef.collection("spent").doc(spFor).set({hid:spHid(spFor)},{merge:true}).catch(()=>toast("ماتحفظش على السيرفر، اتأكد من النت")); }
+$("#tab-spent").addEventListener("click",e=>{
+  if(!isAdmin()||viewAs) return;
+  const h=e.target.closest("[data-sphide]"), u=e.target.closest("[data-spunhide]");
+  if(h){ const tok=spTok(h.dataset.sphide), all=state.spentHid||(state.spentHid={}); all[spFor]=[...new Set([...spHid(spFor),tok])];
+    spOpen.delete(h.dataset.sphide); spSaveHid(); renderSpent(); toast(`اتشال من عند ${personName(spFor)}`,()=>{ all[spFor]=spHid(spFor).filter(x=>x!==tok); spSaveHid(); renderSpent(); }); return; }
+  if(u){ const all=state.spentHid||(state.spentHid={}); all[spFor]=spHid(spFor).filter(x=>x!==u.dataset.spunhide); spSaveHid(); renderSpent(); toast("رجع تاني ✓"); return; }
+});
 $("#tab-spent").addEventListener("click",e=>{
   if(isAdmin()) return;
   const ad=e.target.closest("[data-spadd]");
