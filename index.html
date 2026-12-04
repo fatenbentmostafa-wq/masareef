@@ -320,6 +320,33 @@ details.cmd .sumq{margin-inline-start:auto;font-size:.8rem;color:var(--muted);wh
 .sp-row input.done{border-color:rgba(63,216,180,.6);color:var(--paid)}
 .sp-row .rv{grid-column:2;grid-row:1/3;text-align:left;font-weight:700}
 .sp-row .x{grid-column:2;justify-self:end;font:inherit;font-size:.74rem;color:var(--neg);background:none;border:0;padding:0}
+.sp-it{border-top:1px solid var(--line)}
+.sp-it:first-of-type{border-top:0}
+.sp-it>summary{list-style:none;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:11px 0;cursor:pointer}
+.sp-it>summary::-webkit-details-marker{display:none}
+.sp-it>summary .chev{width:16px;height:16px;transition:transform .2s;color:var(--muted)}
+.sp-it[open]>summary .chev{transform:rotate(-90deg)}
+.sp-it .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.sp-it .got{text-align:left;font-weight:700;white-space:nowrap}
+.sp-it .got.ok{color:var(--paid)} .sp-it .got.over{color:var(--neg)}
+.sp-it .pl{grid-column:2/4;font-size:.74rem;color:var(--muted)}
+.sp-it .pb{grid-column:2/4;height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:3px}
+.sp-it .pb i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.sp-it .pb i.over{background:var(--neg)}
+.sp-subs{padding:0 0 10px;margin-inline-start:6px;border-inline-start:2px solid rgba(63,216,180,.35);padding-inline-start:10px}
+.sprow{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:6px 8px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.sprow:last-of-type{border-bottom:0}
+.sprow .sn{background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 4px;font:inherit;font-weight:700;font-size:1rem;color:var(--ink);width:100%;min-width:0}
+.sprow .sn:focus{border-color:var(--line);background:var(--bg);outline:none}
+.sprow .sx{font:inherit;font-size:1.3rem;line-height:1;color:var(--muted);background:none;border:0;padding:0;align-self:center}
+.sprow .sc{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.sprow .sc input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.sprow .sc .scost{width:108px;font-weight:700}
+.sprow .sc .sdate{flex:1;min-width:130px;font-size:.88rem}
+.sprow.ro .sn{pointer-events:none}
+.sp-add-row{display:block;width:100%;margin-top:8px;padding:9px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--accent);font:inherit;font-weight:700;font-size:.9rem}
+.sp-ro-v{font-size:.84rem;color:var(--muted);padding:6px 0}
+.sp-ro-v b{color:var(--ink)}
 .sp-sec h2{display:flex;justify-content:space-between;align-items:baseline}
 .sp-sec h2 small{font-size:.8rem;color:var(--muted);font-weight:400}
 .sp-tr{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:.9rem}
@@ -2239,11 +2266,14 @@ function renderOwed(){
     : `<div class="empty card">مفيش فلوس متسجلة. سجّل من فوق المبلغ وعند مين وتاريخ الاستحقاق.</div>`;
 }
 /* ---------- «اللي اتصرف»: money the admin hands an editor, and what the editor spent from it (separate from the month's own figures) ---------- */
-let spMonthK=null, spFor=null;
+let spMonthK=null, spFor=null; const spOpen=new Set();
 const spEditors=()=>(house&&house.emails||[]).filter(e=>roleOf(e)==="editor");
-function spBook(k,em,make){ const all=state.spent||(state.spent={}); const m=all[k]||(make?(all[k]={}):null); if(!m) return null; return m[em]||(make?(m[em]={tr:[],pay:{},ext:[]}):null); }
+function spBook(k,em,make){ const all=state.spent||(state.spent={}); const m=all[k]||(make?(all[k]={}):null); if(!m) return null; const b=m[em]||(make?(m[em]={tr:[],pay:{},ext:[]}):null); if(b&&!b.sub) b.sub={}; return b; }
 const spSum=a=>a.reduce((x,y)=>x+(+y||0),0);
-function spTotals(b){ if(!b) return {tr:0,out:0,left:0}; const tr=spSum((b.tr||[]).map(t=>t.amt)), out=spSum(Object.values(b.pay||{}))+spSum((b.ext||[]).map(x=>x.cost)); return {tr,out,left:tr-out}; }
+// what was paid against one item: the sum of its sub-items (older records: a single number in pay)
+const spPaid=(b,key)=>{ const l=b&&b.sub&&b.sub[key]; return l&&l.length?spSum(l.map(x=>x.cost)):(+(b&&b.pay&&b.pay[key])||0); };
+function spTotals(b){ if(!b) return {tr:0,out:0,left:0}; const keys=new Set([...Object.keys(b.pay||{}),...Object.keys(b.sub||{})]);
+  const tr=spSum((b.tr||[]).map(t=>t.amt)), out=spSum([...keys].map(k=>spPaid(b,k)))+spSum((b.ext||[]).map(x=>x.cost)); return {tr,out,left:tr-out}; }
 // what the editor sees in the month: basic items and commitments not hidden from editors
 function spItemsFor(k){ const m=state.months[k]; return m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&(!i.priv||!i.priv.roles||i.priv.roles.includes("editor"))):[]; }
 function spCommitsFor(k){ return state.commits.filter(c=>!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c)); }
@@ -2263,24 +2293,39 @@ function renderSpent(){
   if(!$("#spTrDate").value) $("#spTrDate").value=todayISO();
   $("#spTrList").innerHTML=(b.tr||[]).length?b.tr.slice().sort((a,c)=>String(a.date).localeCompare(String(c.date))).map(x=>`<div class="sp-tr"><span>${x.date?fmtDay(x.date):"—"}</span><b>${money(x.amt)}</b>${admin?`<button type="button" data-sptr-del="${x.id}">مسح</button>`:""}</div>`).join("")
     :`<p class="dempty">${admin?"لسه ماحولتلوش حاجة الشهر ده.":"لسه مفيش تحويلات الشهر ده."}</p>`;
-  const row=(key,name,plan)=>{ const v=b.pay&&b.pay[key];
-    return `<div class="sp-row"><span class="nm">${esc(name)}</span><span class="pl">المطلوب ${fmt(plan)}</span>${ro?`<b class="rv ${v?"pos":""}">${v?money(v):"—"}</b>`:`<input type="number" inputmode="decimal" min="0" data-spk="${esc(key)}" value="${v||""}" placeholder="دفعت كام" class="${v?"done":""}">`}</div>`; };
+  const subRow=(key,x)=>`<div class="sprow${ro?" ro":""}" data-spsub="${esc(key)}" data-sid="${x.id}">
+      <input class="sn" value="${esc(x.name||"")}" placeholder="اتدفع في إيه" aria-label="البند" ${ro?"readonly":""}>
+      ${ro?"<span></span>":`<button type="button" class="sx" aria-label="حذف">×</button>`}
+      <div class="sc"><input class="scost" type="number" inputmode="decimal" placeholder="المبلغ" value="${x.cost||""}" aria-label="المبلغ" ${ro?"readonly":""}>
+        <input class="sdate" type="date" value="${esc(x.date||"")}" aria-label="التاريخ" ${ro?"readonly":""}></div>
+    </div>`;
+  const subsOf=key=>((b.sub&&b.sub[key])||[]).slice().sort((a,c)=>String(a.date||"9").localeCompare(String(c.date||"9")));
+  const card=(key,name,plan)=>{ const got=spPaid(b,key), subs=subsOf(key), old=!subs.length&&got>0;
+    const p=plan?Math.min(100,got/plan*100):(got?100:0);
+    return `<details class="sp-it" data-spit="${esc(key)}" ${spOpen.has(key)?"open":""}><summary>
+      <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      <span class="nm">${esc(name)}</span><b class="got ${got>plan&&plan?"over":got&&got>=plan?"ok":""}">${got?money(got):"—"}</b>
+      <span class="pl">المطلوب ${fmt(plan)}${subs.length?` · ${subs.length} ${subs.length===1?"بند":"بنود"}`:""}</span>
+      <span class="pb"><i class="${got>plan&&plan?"over":""}" style="width:${p}%"></i></span></summary>
+      <div class="sp-subs">${old?`<div class="sp-ro-v">اتسجل قبل كده: <b>${money(got)}</b></div>`:""}
+        ${subs.map(x=>subRow(key,x)).join("")||(ro?`<p class="dempty">لسه ماسجّلش حاجة هنا.</p>`:"")}
+        ${ro?"":`<button type="button" class="sp-add-row" data-spadd="${esc(key)}">+ بند جديد</button>`}</div></details>`; };
   const its=spItemsFor(k), cs=spCommitsFor(k);
-  const sb=spSum(its.map(i=>b.pay&&b.pay["i:"+i.id])), sc=spSum(cs.map(c=>b.pay&&b.pay["c:"+c.id])), se=spSum((b.ext||[]).map(x=>x.cost));
+  const sb=spSum(its.map(i=>spPaid(b,"i:"+i.id))), sc=spSum(cs.map(c=>spPaid(b,"c:"+c.id))), se=spSum((b.ext||[]).map(x=>x.cost));
   const ext=(b.ext||[]).slice().sort((a,c)=>String(a.date||"9").localeCompare(String(c.date||"9")));
   $("#spSecs").innerHTML=`
-    <div class="card dc sp-sec"><h2>مصروفات أساسية <small>${money(sb)}</small></h2>${its.length?its.map(i=>row("i:"+i.id,i.name||"بند",AMT(i))).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`}</div>
-    <div class="card dc sp-sec"><h2>التزامات <small>${money(sc)}</small></h2>${cs.length?cs.map(c=>row("c:"+c.id,c.name,+c.monthly||0)).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`}</div>
+    <div class="card dc sp-sec"><h2>مصروفات أساسية <small>${money(sb)}</small></h2>${its.length?its.map(i=>card("i:"+i.id,i.name||"بند",AMT(i))).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`}</div>
+    <div class="card dc sp-sec"><h2>التزامات <small>${money(sc)}</small></h2>${cs.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0)).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`}</div>
     <div class="card dc sp-sec"><h2>مصروفات خارجية <small>${money(se)}</small></h2>
-      ${ro?"":`<form class="sp-add sp-ext-add" id="spExtForm"><input id="spExtName" placeholder="صرفت على إيه" required aria-label="البند"><input type="number" inputmode="decimal" min="1" id="spExtAmt" placeholder="المبلغ" required aria-label="المبلغ"><input type="date" id="spExtDate" value="${todayISO()}" aria-label="التاريخ" style="grid-column:1/-1"><button type="submit" class="btn-main">إضافة</button></form>`}
-      ${ext.length?ext.map(x=>`<div class="sp-row"><span class="nm">${esc(x.name)}</span><span class="pl">${x.date?fmtDay(x.date):""}</span><b class="rv">${money(x.cost)}</b>${ro?"":`<button type="button" class="x" data-spx-del="${x.id}">مسح</button>`}</div>`).join(""):`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`}
+      ${ext.map(x=>subRow("ext",x)).join("")||`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`}
+      ${ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`}
     </div>`;
 }
 // server: houses/{id}/spent/{editorEmail} = {tr:{"YYYY-MM":[transfers]}, rec:{"YYYY-MM":{pay,ext}}}; the admin writes tr, the editor writes rec
 function spSave(part){
   saveLocal(); if(viewAs||!houseRef||!spFor) return;
   const k=spMonthK, b=spBook(k,spFor,true), ref=houseRef.collection("spent").doc(spFor);
-  const val=part==="tr"?JSON.parse(JSON.stringify(b.tr||[])):JSON.parse(JSON.stringify({pay:b.pay||{},ext:b.ext||[]}));
+  const val=part==="tr"?JSON.parse(JSON.stringify(b.tr||[])):JSON.parse(JSON.stringify({pay:b.pay||{},sub:b.sub||{},ext:(b.ext||[]).filter(x=>x.name||x.cost)}));
   ref.update(new firebase.firestore.FieldPath(part,k),val).catch(e=>{
     if(e&&e.code==="not-found") return ref.set({[part]:{[k]:val}},{merge:true});
     throw e; }).catch(()=>toast("ماتحفظش على السيرفر، اتأكد من النت"));
@@ -2289,7 +2334,7 @@ function spFromDocs(docs){
   const out={};
   docs.forEach(d=>{ const em=d.id, v=d.data()||{};
     Object.entries(v.tr||{}).forEach(([k,l])=>{ ((out[k]||(out[k]={}))[em]||(out[k][em]={tr:[],pay:{},ext:[]})).tr=l||[]; });
-    Object.entries(v.rec||{}).forEach(([k,r])=>{ const b=(out[k]||(out[k]={}))[em]||(out[k][em]={tr:[],pay:{},ext:[]}); b.pay=(r&&r.pay)||{}; b.ext=(r&&r.ext)||[]; }); });
+    Object.entries(v.rec||{}).forEach(([k,r])=>{ const b=(out[k]||(out[k]={}))[em]||(out[k][em]={tr:[],pay:{},ext:[]}); b.pay=(r&&r.pay)||{}; b.sub=(r&&r.sub)||{}; b.ext=(r&&r.ext)||[]; }); });
   state.spent=out; saveLocal();
   const a=document.activeElement;
   if(tab==="spent"&&!(a&&a.tagName==="INPUT"&&$("#tab-spent").contains(a))) renderSpent();
@@ -2311,11 +2356,30 @@ $("#tab-spent").addEventListener("click",e=>{
   const d=e.target.closest("[data-sptr-del]"); if(d&&isAdmin()){ const b=spBook(spMonthK,spFor,false); if(b){ b.tr=b.tr.filter(x=>x.id!==d.dataset.sptrDel); spSave("tr"); renderSpent(); } return; }
   const x=e.target.closest("[data-spx-del]"); if(x&&!isAdmin()){ const b=spBook(spMonthK,spFor,false); if(b){ b.ext=b.ext.filter(y=>y.id!==x.dataset.spxDel); spSave("rec"); renderSpent(); } }
 });
-$("#tab-spent").addEventListener("change",e=>{ const i=e.target.closest("[data-spk]"); if(!i||isAdmin()) return; const b=spBook(spMonthK,spFor,true), v=+i.value;
-  if(v>0) b.pay[i.dataset.spk]=v; else delete b.pay[i.dataset.spk]; spSave("rec"); renderSpent(); });
-$("#tab-spent").addEventListener("submit",e=>{ if(e.target.id!=="spExtForm") return; e.preventDefault(); if(isAdmin()) return;
-  const n=$("#spExtName").value.trim(), a=+$("#spExtAmt").value; if(!n||!(a>0)) return;
-  spBook(spMonthK,spFor,true).ext.push({id:uid(),name:n,cost:a,date:$("#spExtDate").value||""}); spSave("rec"); renderSpent(); toast("اتسجل: "+n); });
+const spList=(b,key)=>key==="ext"?(b.ext||(b.ext=[])):((b.sub||(b.sub={}))[key]||(b.sub[key]=[]));
+$("#tab-spent").addEventListener("toggle",e=>{ const d=e.target.closest&&e.target.closest("[data-spit]"); if(!d) return; d.open?spOpen.add(d.dataset.spit):spOpen.delete(d.dataset.spit); },true);
+$("#tab-spent").addEventListener("click",e=>{
+  if(isAdmin()) return;
+  const ad=e.target.closest("[data-spadd]");
+  if(ad){ const key=ad.dataset.spadd, b=spBook(spMonthK,spFor,true), id=uid(); spList(b,key).push({id,name:"",cost:"",date:todayISO()}); if(key!=="ext") spOpen.add(key);
+    renderSpent(); const r=document.querySelector(`.sprow[data-sid="${id}"] .sn`); if(r) r.focus(); return; }
+  const x=e.target.closest(".sprow .sx");
+  if(x){ const r=x.closest(".sprow"), key=r.dataset.spsub, b=spBook(spMonthK,spFor,true), l=spList(b,key), i=l.findIndex(y=>y.id===r.dataset.sid); if(i<0) return;
+    const gone=l.splice(i,1)[0]; if(key!=="ext"&&b.pay) delete b.pay[key]; spSave("rec"); renderSpent();
+    if(gone&&(gone.name||gone.cost)) toast("اتمسح",()=>{ spList(spBook(spMonthK,spFor,true),key).push(gone); spSave("rec"); renderSpent(); }); }
+});
+$("#tab-spent").addEventListener("input",e=>{ const r=e.target.closest(".sprow"); if(!r||isAdmin()) return;
+  const b=spBook(spMonthK,spFor,true), key=r.dataset.spsub, it=spList(b,key).find(y=>y.id===r.dataset.sid); if(!it) return;
+  if(e.target.classList.contains("sn")) it.name=e.target.value;
+  if(e.target.classList.contains("scost")) it.cost=+e.target.value||"";
+  if(e.target.classList.contains("sdate")) it.date=e.target.value;
+  if(key!=="ext"&&b.pay) delete b.pay[key]; // sub-items replace the old single number
+  clearTimeout(spT); spT=setTimeout(()=>spSave("rec"),700);
+});
+let spT=null;
+$("#tab-spent").addEventListener("change",e=>{ if(e.target.closest(".sprow")&&!isAdmin()){ clearTimeout(spT); spSave("rec");
+  setTimeout(()=>{ const a=document.activeElement; if(!(a&&a.closest&&a.closest("#tab-spent .sprow"))) renderSpent(); },0); } });
+$("#tab-spent").addEventListener("focusout",e=>{ if(!e.target.closest(".sprow")) return; setTimeout(()=>{ const a=document.activeElement; if(tab==="spent"&&!(a&&a.closest&&a.closest("#tab-spent .sprow"))) renderSpent(); },0); });
 function owReset(){ $("#owForm").reset(); owEditing=null; $("#owFrom").value=todayISO(); $("#owSave").textContent="إضافة"; $("#owFormTitle").textContent="تسجيل فلوس ليا"; $("#owCancel").hidden=true; }
 $("#owCancel").addEventListener("click",owReset);
 $("#owForm").addEventListener("submit",e=>{
