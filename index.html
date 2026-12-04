@@ -321,6 +321,16 @@ details.cmd .sumq{margin-inline-start:auto;font-size:.8rem;color:var(--muted);wh
 .sp-row .rv{grid-column:2;grid-row:1/3;text-align:left;font-weight:700}
 .sp-row .x{grid-column:2;justify-self:end;font:inherit;font-size:.74rem;color:var(--neg);background:none;border:0;padding:0}
 .sp-group{margin:0 0 14px}
+#spSecs{display:flex;flex-direction:column;gap:12px}
+.sp-sec2 .sbody{padding:2px 14px 12px}
+.sp-sec2 .sp-it{background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0;margin:0;overflow:visible}
+.sp-sec2 .sp-it:last-child{border-bottom:0}
+.sp-sec2 .sp-it>summary{background:transparent;padding:11px 0!important}
+.sp-sec2 .sp-it .nm{color:var(--ink);font-family:inherit}
+details.sec.sp-sec2 .sp-it>summary .chev{stroke:var(--muted);color:var(--muted);width:16px;height:16px;transform:none}
+details.sec.sp-sec2 .sp-it[open]>summary .chev{transform:rotate(-90deg)}
+.sp-sec2 .sp-it .sp-subs{padding:0 0 10px;margin-inline-start:6px;border-inline-start:2px solid var(--sc);padding-inline-start:10px}
+.sp-sec2 .sp-it .pb i{background:var(--sc)}
 .sp-hide{display:block;width:100%;margin:6px 0 8px;padding:8px;border-radius:10px;border:1px dashed rgba(255,138,128,.5);background:rgba(255,138,128,.08);color:var(--neg);font:inherit;font-size:.84rem;font-weight:700}
 .sp-hidden{background:var(--paper);border:1px dashed var(--line);border-radius:14px;padding:10px 14px}
 .sp-hidden>h2{margin:2px 0 6px;font-size:.92rem;color:var(--muted)}
@@ -2285,7 +2295,7 @@ function renderOwed(){
     : `<div class="empty card">مفيش فلوس متسجلة. سجّل من فوق المبلغ وعند مين وتاريخ الاستحقاق.</div>`;
 }
 /* ---------- «اللي اتصرف»: money the admin hands an editor, and what the editor spent from it (separate from the month's own figures) ---------- */
-let spMonthK=null, spFor=null; const spOpen=new Set(["ext"]);
+let spMonthK=null, spFor=null; const spOpen=new Set();
 const spEditors=()=>(house&&house.emails||[]).filter(e=>roleOf(e)==="editor");
 function spBook(k,em,make){ const all=state.spent||(state.spent={}); const m=all[k]||(make?(all[k]={}):null); if(!m) return null; const b=m[em]||(make?(m[em]={tr:[],pay:{},ext:[]}):null); if(b&&!b.sub) b.sub={}; return b; }
 const spSum=a=>a.reduce((x,y)=>x+(+y||0),0);
@@ -2336,16 +2346,14 @@ function renderSpent(){
   const sb=spSum(its.map(i=>spPaid(b,"i:"+i.id))), sc=spSum(cs.map(c=>spPaid(b,"c:"+c.id))), se=spSum((b.ext||[]).map(x=>x.cost));
   const ext=(b.ext||[]).slice().sort((a,c)=>String(a.date||"9").localeCompare(String(c.date||"9")));
   const extN=ext.length, hid=isAdmin()?spHid(spFor):[];
+  const spSec=(k2,n,cnt,tot,body)=>`<details class="sec s-${k2} sp-sec2" data-spit="g:${k2}" ${spOpen.has("g:"+k2)?"open":""}>
+      <summary>${CHEV}<span class="sname">${n}<span class="scount">${cnt} بند</span></span><span class="stot">${money(tot)}</span></summary>
+      <div class="sbody">${body}</div></details>`;
   const hidName=t=>{ if(t.startsWith("c:")){ const c=commitById(t.slice(2)); return c?c.name:"التزام"; } return t.slice(2); };
   $("#spSecs").innerHTML=`
-    <div class="sp-group"><h2>مصروفات أساسية <small>${money(sb)}</small></h2>${its.length?its.map(i=>card("i:"+i.id,i.name||"بند",AMT(i),"s-basic")).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`}</div>
-    <div class="sp-group"><h2>التزامات <small>${money(sc)}</small></h2>${cs.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0,"s-commit")).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`}</div>
-    <div class="sp-group"><details class="sp-it s-external" data-spit="ext" ${spOpen.has("ext")?"open":""}><summary>
-      <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-      <span class="nm">مصروفات خارجية</span><b class="got">${se?money(se):"—"}</b>
-      <span class="pl">${extN?`${extN} ${extN===1?"بند":"بنود"}`:"اللي اتصرف برا البنود"}</span></summary>
-      <div class="sp-subs">${ext.map(x=>subRow("ext",x)).join("")||`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`}
-      ${ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`}</div></details></div>
+    ${spSec("basic","مصروفات أساسية",its.length,sb,its.length?its.map(i=>card("i:"+i.id,i.name||"بند",AMT(i),"")).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`)}
+    ${spSec("commit","التزامات",cs.length,sc,cs.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0,"")).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`)}
+    ${spSec("external","مصروفات خارجية",extN,se,(ext.map(x=>subRow("ext",x)).join("")||`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`)+(ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`))}
     ${hid.length?`<div class="sp-group sp-hidden"><h2>بنود شلتها من عند ${esc(personName(spFor))} <small>${hid.length}</small></h2>
       ${hid.map(t=>`<div class="sp-hrow"><span>${esc(hidName(t))}</span><button type="button" data-spunhide="${esc(t)}">رجّعه</button></div>`).join("")}</div>`:""}`;
 }
@@ -2399,7 +2407,7 @@ $("#tab-spent").addEventListener("click",e=>{
 $("#tab-spent").addEventListener("click",e=>{
   if(isAdmin()) return;
   const ad=e.target.closest("[data-spadd]");
-  if(ad){ const key=ad.dataset.spadd, b=spBook(spMonthK,spFor,true), id=uid(); spList(b,key).push({id,name:"",cost:"",date:todayISO()}); if(key!=="ext") spOpen.add(key);
+  if(ad){ const key=ad.dataset.spadd, b=spBook(spMonthK,spFor,true), id=uid(); spList(b,key).push({id,name:"",cost:"",date:todayISO()}); spOpen.add(key==="ext"?"g:external":key); if(key!=="ext") spOpen.add("g:"+(key.startsWith("c:")?"commit":"basic"));
     renderSpent(); const r=document.querySelector(`.sprow[data-sid="${id}"] .sn`); if(r) r.focus(); return; }
   const sv=e.target.closest(".sprow .ssave");
   if(sv){ const r=sv.closest(".sprow"), b=spBook(spMonthK,spFor,true), it=spList(b,r.dataset.spsub).find(y=>y.id===r.dataset.sid);
