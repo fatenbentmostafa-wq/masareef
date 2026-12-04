@@ -1,0 +1,38 @@
+name: Publish Firestore rules
+
+# Publishes firestore.rules to the masareef-elbeit Firebase project whenever it changes on main.
+# Needs the repo secret FIREBASE_SERVICE_ACCOUNT (the service-account JSON, added by Kareem himself).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "firestore.rules"
+      - "firebase.json"
+      - ".github/workflows/firebase-rules.yml"
+
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Publish rules
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT is missing — add it in Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@13 deploy --only firestore:rules --project masareef-elbeit --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
