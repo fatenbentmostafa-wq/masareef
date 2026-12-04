@@ -6,7 +6,7 @@ The owner is Kareem ("الحج صاحب البيت"). Reply in **Egyptian Arabic
 - `index.html` — the whole app (single-file HTML/CSS/JS, RTL Arabic, dark emerald + gold theme). Firebase Auth + Firestore sync (project `masareef-elbeit`).
 - `sw.js` — service worker. **Bump `const VERSION = "vNN"` on every deploy** or phones keep the old copy.
 - `manifest.webmanifest`, icons — PWA bits.
-- `firestore.rules` — server rules (mirror of the app's permission model). **Pushing a change to it publishes it automatically** via `.github/workflows/firebase-rules.yml` (needs repo secret `FIREBASE_SERVICE_ACCOUNT`, which Kareem adds himself — never ask for or handle the key). Check the run with `gh api repos/fatenbentmostafa-wq/masareef/commits/<sha>/check-runs` (job `deploy` of «Publish Firestore rules»). Fallback: paste into the Firebase console.
+- `firestore.rules` — server rules (mirror of the app's permission model). **Pushing a change to it publishes it automatically** via `.github/workflows/firebase-rules.yml` (needs repo secret `FIREBASE_SERVICE_ACCOUNT`, which Kareem adds himself — never ask for or handle the key). Check the run with `gh api repos/fatenbentmostafa-wq/masareef/commits/<sha>/check-runs` (job `deploy` of «Publish Firestore rules»). The service account has the IAM role «Firebase Rules Admin» (rules only, no data access); the workflow repairs a key mangled by phone copy/paste. Working since v76 (Dec 2026). Fallback: paste into the Firebase console.
 - `android-app/` — Capacitor shell. The APK loads `https://fatenbentmostafa-wq.github.io/masareef/` (`server.url`), so **web changes reach the Android app without a new APK**. Only native-plugin changes need a new APK build.
 
 ## How to deploy (works from the phone — no laptop needed)
