@@ -321,6 +321,13 @@ details.cmd .sumq{margin-inline-start:auto;font-size:.8rem;color:var(--muted);wh
 .sp-row .rv{grid-column:2;grid-row:1/3;text-align:left;font-weight:700}
 .sp-row .x{grid-column:2;justify-self:end;font:inherit;font-size:.74rem;color:var(--neg);background:none;border:0;padding:0}
 .sp-group{margin:0 0 14px}
+.sp-sent{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;align-items:center;border-color:rgba(232,184,75,.4);background:radial-gradient(120% 120% at 100% 0%,rgba(232,184,75,.12),transparent 60%),linear-gradient(180deg,var(--paper2),var(--paper))}
+.sp-sent .ss-ic{grid-row:1/4;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:var(--t3s);color:var(--t3);font-size:1.5rem}
+.sp-sent .ss-l{font-size:.82rem;color:var(--muted)}
+.sp-sent .ss-v{font-size:1.5rem;font-weight:700;color:var(--t3);line-height:1.2}
+.sp-sent .ss-v .cur{font-size:.5em}
+.sp-sent .ss-s{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.sp-sent .ss-s b{color:var(--ink)}
 #spSecs{display:flex;flex-direction:column;gap:12px}
 .sp-sec2 .sbody{padding:2px 14px 12px}
 .sp-sec2 .sp-it{background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0;margin:0;overflow:visible}
@@ -1235,6 +1242,7 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
       <b class="sv-bal" id="spLeft"></b>
       <div class="sv-split" id="spSplit"></div>
     </div>
+    <div class="card sp-sent" id="spSent"></div>
     <div class="card dc" id="spTrCard">
       <h2>التحويلات</h2>
       <form class="sp-add adm-only" id="spTrForm">
@@ -1514,7 +1522,7 @@ function loadLocal(){
   let local=null; try{local=JSON.parse(localStorage.getItem(LS_KEY)||"null")}catch(e){}
   const hasLocal=local&&local.months;
   const seedNewer=SEED&&SEED.months&&SEED.savedAt&&(!hasLocal||!local.updatedAt||SEED.savedAt>local.updatedAt);
-  if(hasLocal&&!seedNewer){ state={months:local.months,commits:local.commits||[],savings:local.savings||[],owed:local.owed||[],spent:local.spent||{}}; return; }
+  if(hasLocal&&!seedNewer){ state={months:local.months,commits:local.commits||[],savings:local.savings||[],owed:local.owed||[],spent:local.spent||{},spentHid:local.spentHid||{},spentExtra:local.spentExtra||{}}; return; }
   if(SEED&&SEED.months){
     state={months:SEED.months,commits:SEED.commits||[],savings:SEED.savings||[],owed:SEED.owed||[]};
     if(seedNewer){ drafts={}; try{localStorage.removeItem("house-budget-drafts")}catch(e){} }
@@ -1567,7 +1575,8 @@ function attachBackend(coll,okText){
     if(timers.commits) commits=state.commits;
     if(timers.savings) savings=state.savings;
     if(timers.owed) owed=state.owed;
-    state={months,commits,savings,owed};
+    // keep «اللي اتصرف» data: it comes from its own listener (spFromDocs); dropping it here made the page and the home tile show 0
+    state={months,commits,savings,owed,spent:state.spent||{},spentHid:state.spentHid||{},spentExtra:state.spentExtra||{}};
     saveLocal(); renderAll(true);
   },()=>{clearTimeout(t);setStatus("الحفظ على الجهاز ده بس");backend=null;backendUnsub=null});
 }
@@ -2241,7 +2250,7 @@ $("#bkFile").addEventListener("change",async e=>{
     if(!d||typeof d.months!=="object") throw 0;
     const old={months:state.months,commits:state.commits,savings:state.savings,owed:state.owed};
     const apply=src=>{ const keys=new Set([...Object.keys(state.months),...Object.keys(src.months)]);
-      state={months:src.months,commits:normCommits(src.commits),savings:src.savings||[],owed:src.owed||[]}; drafts={}; saveDrafts();
+      state={months:src.months,commits:normCommits(src.commits),savings:src.savings||[],owed:src.owed||[],spent:state.spent||{},spentHid:state.spentHid||{},spentExtra:state.spentExtra||{}}; drafts={}; saveDrafts();
       keys.forEach(k=>schedule("m:"+k,0)); schedule("commits",0); schedule("savings",0); schedule("owed",0); renderAll(); };
     apply({months:d.months,commits:d.commits||[],savings:d.savings||[],owed:d.owed||[]});
     toast("اتفتح الملف"+(d.savedAt?" بتاع "+fmtStampTxt(new Date(d.savedAt)):""),()=>apply(old));
@@ -2383,8 +2392,12 @@ function renderSpent(){
   if(admin){ if(!spFor||!eds.includes(spFor)) spFor=eds[0]||null;
     $("#spWho").innerHTML=eds.map(e=>`<button type="button" data-spf="${esc(e)}" aria-pressed="${e===spFor}">${esc(personName(e))}</button>`).join(""); }
   else { spFor=myEmail(); $("#spWho").innerHTML=""; }
-  if(!spFor){ $("#spLeft").innerHTML="—"; $("#spSplit").innerHTML=""; $("#spTrList").innerHTML=""; $("#spSecs").innerHTML=`<div class="empty card">مفيش محررين في البيت. ضيف محرر من صفحة المستخدمين.</div>`; return; }
+  if(!spFor){ $("#spSent").innerHTML=""; $("#spLeft").innerHTML="—"; $("#spSplit").innerHTML=""; $("#spTrList").innerHTML=""; $("#spSecs").innerHTML=`<div class="empty card">مفيش محررين في البيت. ضيف محرر من صفحة المستخدمين.</div>`; return; }
   const k=spMonthK, b=spBook(k,spFor,false)||{tr:[],pay:{},ext:[]}, t=spTotals(b), ro=admin; // the admin watches; the editor records
+  { const its0=spItemsFor(k), cs0=spCommitsFor(k), cis0=spCommitItemsFor(k);
+    const vb=spSum(its0.map(AMT)), vc=spSum(cs0.map(c=>+c.monthly||0))+spSum(cis0.map(AMT)), n=its0.length+cs0.length+cis0.length;
+    $("#spSent").innerHTML=`<span class="ss-ic">📤</span><span class="ss-l">${admin?`إجمالي اللي اتبعت لـ ${esc(personName(spFor))}`:"إجمالي اللي اتبعتلك"} · ${monthName(k)}</span>
+      <b class="ss-v">${money(vb+vc)}</b><span class="ss-s"><span>أساسية <b>${money(vb)}</b></span><span>التزامات <b>${money(vc)}</b></span><span><b>${n}</b> بند</span></span>`; }
   $("#spHeroLbl").textContent=admin?`الباقي مع ${personName(spFor)}`:"الباقي معاك";
   $("#spLeft").innerHTML=money(t.left); $("#spLeft").style.color=t.left<0?"var(--neg)":"";
   $("#spSplit").innerHTML=`<span>اتحوّل <b>${money(t.tr)}</b></span><span>اتصرف <b>${money(t.out)}</b></span>`;
