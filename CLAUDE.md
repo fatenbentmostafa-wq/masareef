@@ -52,7 +52,7 @@ Keep the previous version easy to restore (git history). For a big visual change
 - **Bug fixed v89**: the month-data snapshot in `attachBackend` used to rebuild `state` without `spent/spentHid/spentExtra`, wiping «اللي اتصرف» to 0 on every sync. Any code that reassigns `state` must keep those three.
 - **New month prefill**: `loadDraft(k)` for a month not saved yet (and the person can edit «المصاريف») starts from the last saved month before it via `copyItems(…,true)` + due commitments + income (`draft.from`, note in `#formNote`).
 - **Startup**: every launch clears the URL hash (opens on home); editors are sent to «اللي اتصرف» once their role is known (`startedOn`). The screen stays on while the app is open (`keepAwake()`: native `KeepAwake` plugin if present, else `navigator.wakeLock`).
-- **Home dashboard** (admin only; editors/viewers get the classic tiles): `renderDash()` (cards: month ring, sections, months trend, commitments, biggest items; each card has `data-go` to its page) + compact shortcut tiles `.grid6.mini`.
+- **Home dashboard**: turned OFF in v90 at Kareem's request (`adm=false` in `renderDash()`); everyone gets the classic tiles. Code kept for easy restore: `renderDash()` (cards: month ring, sections, months trend, commitments, biggest items; each card has `data-go` to its page) + compact shortcut tiles `.grid6.mini`.
 - **Saving a month** («إدخال», `#saveMonth`) opens the summary on that month.
 - **App lock**: fingerprint / face / phone PIN. Native uses `@capgo/capacitor-native-biometric` with `allowedBiometryTypes:[3,4,5,7]` (7 = device PIN); web uses WebAuthn.
 - **Location log** for non-admin users is coarse (`enableHighAccuracy:false`) — high accuracy made one phone's Wi-Fi drop.

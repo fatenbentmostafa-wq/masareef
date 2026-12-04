@@ -2926,7 +2926,7 @@ const kfmt=n=>{ n=Math.round(+n||0); return Math.abs(n)>=1000?(Math.round(n/100)
 function renderDash(){
   const el=$("#dash"); if(!el) return;
   // the dashboard is for the admin only; editors/viewers keep the classic tiles
-  const g6=document.querySelector("#tab-home .grid6"), adm=isAdmin();
+  const g6=document.querySelector("#tab-home .grid6"), adm=false; // dashboard turned off (v90): everyone gets the classic tiles
   if(g6) g6.classList.toggle("mini",adm);
   el.hidden=!adm; if(!adm){ el.innerHTML=""; return; }
   const k=homeMonth||nowKey(), m=state.months[k]||{income:"",items:[]};
