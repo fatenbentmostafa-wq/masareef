@@ -1,0 +1,20 @@
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import { doc, setDoc, updateDoc, FieldPath } from "firebase/firestore";
+import { readFileSync } from "fs";
+const env = await initializeTestEnvironment({ projectId: "demo-masareef", firestore: { rules: readFileSync("firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 } });
+await env.withSecurityRulesDisabled(async c => {
+  await setDoc(doc(c.firestore(), "houses/h"), { owner: "u1", ownerEmail: "k@x.com", emails: ["k@x.com", "mai@x.com"], roles: { "mai@x.com": "editor" } });
+});
+const mai = env.authenticatedContext("u3", { email: "mai@x.com", email_verified: true }).firestore();
+const adm = env.authenticatedContext("u1", { email: "k@x.com", email_verified: true }).firestore();
+const r = [];
+const t = async (name, p, ok) => { try { await (ok ? assertSucceeds(p) : assertFails(p)); r.push("PASS " + name); } catch (e) { r.push("FAIL " + name + " :: " + e.message); } };
+const d = db => doc(db, "houses/h/spent/mai@x.com");
+await t("OLD way: editor update() on missing doc is refused", updateDoc(d(mai), new FieldPath("rec", "2027-01"), { pay: {} }), false);
+await t("NEW: editor first save creates doc", setDoc(d(mai), { rec: { "2027-01": { pay: {}, sub: { "i:x": [{ id: "a", name: "جبنة", cost: 120 }] }, ext: [] } } }, { mergeFields: [new FieldPath("rec", "2027-01")] }), true);
+await t("NEW: editor second save updates", setDoc(d(mai), { rec: { "2027-01": { pay: {}, sub: {}, ext: [{ id: "b", name: "دوا", cost: 80 }] } } }, { mergeFields: [new FieldPath("rec", "2027-01")] }), true);
+await t("admin adds transfer", setDoc(d(adm), { tr: { "2027-01": [{ id: "t", amt: 5000 }] } }, { mergeFields: [new FieldPath("tr", "2027-01")] }), true);
+await t("editor save after admin wrote", setDoc(d(mai), { rec: { "2027-02": { pay: {}, sub: {}, ext: [] } } }, { mergeFields: [new FieldPath("rec", "2027-02")] }), true);
+await t("editor cannot write transfers", setDoc(d(mai), { tr: { "2027-01": [{ id: "x", amt: 99999 }] } }, { mergeFields: [new FieldPath("tr", "2027-01")] }), false);
+await t("admin hides items", setDoc(d(adm), { hid: ["n:x"] }, { merge: true }), true);
+console.log(r.join("\n")); await env.cleanup(); process.exit(r.some(x => x.startsWith("FAIL")) ? 1 : 0);
