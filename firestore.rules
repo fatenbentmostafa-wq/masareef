@@ -95,6 +95,16 @@ service cloud.firestore {
         allow read: if member(houseId);
         allow write: if member(houseId) && email == me();
       }
+
+      // «اللي اتصرف»: one doc per editor. The admin writes the transfers (tr), the editor writes only his own records (rec).
+      match /spent/{email} {
+        allow read: if isAdmin(houseId) || (member(houseId) && email == me());
+        allow write: if isAdmin(houseId);
+        allow create: if member(houseId) && email == me() && role(houseId) == 'editor'
+          && request.resource.data.keys().hasOnly(['rec']);
+        allow update: if member(houseId) && email == me() && role(houseId) == 'editor'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rec']);
+      }
     }
 
     // Username -> sign-in account (read before signing in; only the house admin writes it).
