@@ -1668,7 +1668,7 @@ const rowHtml=(i,first,last)=>`
       ${i.sec==="external"?`<input type="date" class="idate" id="d-${i.id}" value="${esc(i.date||"")}" aria-label="تاريخ المصروف" title="تاريخ المصروف">`:""}
       ${i.sec==="commit"?`<select class="lk" id="l-${i.id}" aria-label="ربط بالتزام">${commitOptions(i.cid)}</select>`:""}
       ${i.priv&&!isAdmin()?'<span class="privtag">🔒 بند خاص</span>':""}${isAdmin()&&house&&fbUser?`<button type="button" class="visb${i.priv?" on":""}" data-vis>${i.priv?"🔒 "+visLabel(i):"👁 الكل يشوفه"}</button>`:""}
-      ${isAdmin()&&house&&fbUser&&i.sec==="basic"?`<button type="button" class="spb${spOn(i)?" on":""}" data-spt aria-pressed="${spOn(i)}">${spOn(i)?"📤 في اللي اتصرف ✓":"📤 مش في اللي اتصرف"}</button>`:""}
+      ${isAdmin()&&house&&fbUser&&(i.sec==="basic"||i.sec==="commit")?`<button type="button" class="spb${spOn(i)?" on":""}" data-spt aria-pressed="${spOn(i)}">${spOn(i)?"📤 في اللي اتصرف ✓":"📤 مش في اللي اتصرف"}</button>`:""}
       <button type="button" class="voidb${i.void?" on":""}" data-void aria-pressed="${i.void?"true":"false"}">${i.void?"ملغي ✕":"ملغي"}</button>
       <button type="button" class="attb${(i.att||[]).length?" has":""}" data-att aria-label="رفع المستند"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg>${(i.att||[]).length?`المستند (${i.att.length})`:"رفع المستند"}</button>${(i.att||[]).length?`<button type="button" class="attb has shb" data-share aria-label="شير"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg>شير</button>`:""}
     </div>
@@ -2347,14 +2347,14 @@ const spHid=(em,k)=>spHidMap(em)[k||spMonthK]||[];
 function spItemsFor(k,all){ const m=state.months[k], h=all?[]:spHid(spFor,k);
   const base=m?m.items.filter(i=>secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&i.sp!==false&&(i.sp===true||spItemVisible(i,spFor))):[];
   // items hidden from the editor on the month page that the admin sent to his «اللي اتصرف» (📤): he can't read the private item, so the admin copies name + amount here
-  const ex=(((state.spentExtra||{})[spFor]||{})[k]||[]).filter(x=>x&&x.id&&!base.some(i=>i.id===x.id)&&!(m&&m.items.some(i=>i.id===x.id&&i.sp===false)));
+  const ex=(((state.spentExtra||{})[spFor]||{})[k]||[]).filter(x=>x&&x.id&&x.sec!=="commit"&&!base.some(i=>i.id===x.id)&&!(m&&m.items.some(i=>i.id===x.id&&i.sp===false)));
   return [...base,...ex.map(x=>({id:x.id,name:x.name||"بند",cost:x.cost,sec:"basic"}))].filter(i=>!h.includes("i:"+i.id)); }
 // 📤 on a month row (admin): is this item on the editors' «اللي اتصرف» page? default = what the month page already shows them
-const spDefault=i=>!hiddenRolesFor(i.name).includes("editor")&&(!i.priv||(i.priv.roles?i.priv.roles.includes("editor"):(i.priv.allow||[]).length>0));
+const spDefault=i=>secOf(i)==="commit"?spCommitDefault(i,cur):!hiddenRolesFor(i.name).includes("editor")&&(!i.priv||(i.priv.roles?i.priv.roles.includes("editor"):(i.priv.allow||[]).length>0));
 const spOn=i=>i.sp===true||(i.sp!==false&&spDefault(i));
 // admin: copy the 📤 items each editor can't read (private ones) into his spent doc as extra:{month:[{id,name,cost}]}
 function syncSpentExtras(mk,m){ if(!houseRef||viewAs||!fbUser) return;
-  spEditors().forEach(em=>{ const list=(m?m.items:[]).filter(i=>i.sp===true&&secOf(i)==="basic"&&!isEmpty(i)&&!i.void&&!spItemVisible(i,em)).map(i=>({id:i.id,name:String(i.name||""),cost:+i.cost||0}));
+  spEditors().forEach(em=>{ const list=(m?m.items:[]).filter(i=>i.sp===true&&(secOf(i)==="basic"||secOf(i)==="commit")&&!isEmpty(i)&&!i.void&&!spItemVisible(i,em)).map(i=>({id:i.id,name:String(i.name||""),cost:+i.cost||0,...(secOf(i)==="commit"?{sec:"commit",cid:i.cid||""}:{})}));
     const ex=(state.spentExtra||(state.spentExtra={})), cur0=(ex[em]||{})[mk]||[]; if(JSON.stringify(cur0)===JSON.stringify(list)) return;
     (ex[em]||(ex[em]={}))[mk]=list;
     houseRef.collection("spent").doc(em).set({extra:{[mk]:list}},{mergeFields:[new firebase.firestore.FieldPath("extra",mk)]}).catch(e=>console.warn("spent extra",e&&e.code)); }); }
@@ -2366,7 +2366,15 @@ function spItemVisible(i,em){
   if(i.priv.roles) return i.priv.roles.includes("editor");
   return (i.priv.allow||[]).includes(em);
 }
-function spCommitsFor(k,all){ const h=all?[]:spHid(spFor,k); return state.commits.filter(c=>!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c)&&!h.includes("c:"+c.id)); }
+// 📤 on commitment rows: a linked item (cid) turns its commitment on/off on the editor's page; an unlinked one shows as its own card
+function spCommitDefault(i,k){ const c=i.cid&&commitById(i.cid); return !!c&&!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c); }
+function spCommitFlags(k){ const m=state.months[k], on=new Set(), off=new Set(), loose=[];
+  (m?m.items:[]).filter(i=>secOf(i)==="commit"&&!isEmpty(i)&&!i.void).forEach(i=>{ if(i.cid){ if(i.sp===true) on.add(i.cid); else if(i.sp===false) off.add(i.cid); } else if(i.sp===true) loose.push(i); });
+  (((state.spentExtra||{})[spFor]||{})[k]||[]).filter(x=>x&&x.sec==="commit").forEach(x=>{ if(m&&m.items.some(i=>i.id===x.id&&i.sp===false)) return; if(x.cid) on.add(x.cid); else if(!loose.some(i=>i.id===x.id)) loose.push({id:x.id,name:x.name||"بند",cost:x.cost,sec:"commit"}); });
+  return {on,off,loose}; }
+function spCommitsFor(k,all){ const h=all?[]:spHid(spFor,k), f=spCommitFlags(k);
+  return state.commits.filter(c=>!f.off.has(c.id)&&(f.on.has(c.id)||(!isDebt(c)&&activeIn(c,k)&&!cmtHidden("editor",c)))&&!h.includes("c:"+c.id)); }
+function spCommitItemsFor(k,all){ const h=all?[]:spHid(spFor,k); return spCommitFlags(k).loose.filter(i=>!h.includes("i:"+i.id)); }
 function renderSpent(){
   const admin=isAdmin(), eds=spEditors();
   const keys=[...new Set([nowKey(),...Object.keys(state.months)])].filter(x=>!mvHidden(x)).sort().reverse();
@@ -2400,8 +2408,8 @@ function renderSpent(){
       <div class="sp-subs">${isAdmin()?`<button type="button" class="sp-hide" data-sphide="${esc(key)}">🗑 شيل البند ده من عند ${esc(personName(spFor))} في ${monthName(spMonthK)} بس</button>`:""}${old?`<div class="sp-ro-v">اتسجل قبل كده: <b>${money(got)}</b></div>`:""}
         ${subs.map(x=>subRow(key,x)).join("")||(ro?`<p class="dempty">لسه ماسجّلش حاجة هنا.</p>`:"")}
         ${ro?"":`<button type="button" class="sp-add-row" data-spadd="${esc(key)}">+ بند جديد</button>`}</div></details>`; };
-  const its=spItemsFor(k), cs=spCommitsFor(k);
-  const sb=spSum(its.map(i=>spPaid(b,"i:"+i.id))), sc=spSum(cs.map(c=>spPaid(b,"c:"+c.id))), se=spSum((b.ext||[]).map(x=>x.cost));
+  const its=spItemsFor(k), cs=spCommitsFor(k), cis=spCommitItemsFor(k);
+  const sb=spSum(its.map(i=>spPaid(b,"i:"+i.id))), sc=spSum(cs.map(c=>spPaid(b,"c:"+c.id)))+spSum(cis.map(i=>spPaid(b,"i:"+i.id))), se=spSum((b.ext||[]).map(x=>x.cost));
   const ext=(b.ext||[]).slice().sort((a,c)=>String(a.date||"9").localeCompare(String(c.date||"9")));
   const extN=ext.length, hid=isAdmin()?spHid(spFor):[];
   const spSec=(k2,n,cnt,tot,body)=>`<details class="sec s-${k2} sp-sec2" data-spit="g:${k2}" ${spOpen.has("g:"+k2)?"open":""}>
@@ -2410,7 +2418,7 @@ function renderSpent(){
   const hidName=t=>{ if(t.startsWith("c:")){ const c=commitById(t.slice(2)); return c?c.name:"التزام"; } const m=state.months[k], it=m&&m.items.find(i=>i.id===t.slice(2)); return it?(it.name||"بند"):"بند"; };
   $("#spSecs").innerHTML=`
     ${spSec("basic","مصروفات أساسية",its.length,sb,its.length?its.map(i=>card("i:"+i.id,i.name||"بند",AMT(i),"")).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`)}
-    ${spSec("commit","التزامات",cs.length,sc,cs.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0,"")).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`)}
+    ${spSec("commit","التزامات",cs.length+cis.length,sc,cs.length||cis.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0,"")).join("")+cis.map(i=>card("i:"+i.id,i.name||"بند",AMT(i),"")).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`)}
     ${spSec("external","مصروفات خارجية",extN,se,(ext.map(x=>subRow("ext",x)).join("")||`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`)+(ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`))}
     ${hid.length?`<div class="sp-group sp-hidden"><h2>بنود شلتها من عند ${esc(personName(spFor))} في ${monthName(k)} <small>${hid.length}</small></h2>
       ${hid.map(t=>`<div class="sp-hrow"><span>${esc(hidName(t))}</span><button type="button" data-spunhide="${esc(t)}">رجّعه</button></div>`).join("")}</div>`:""}`;
