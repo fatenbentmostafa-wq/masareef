@@ -33,6 +33,10 @@ jobs:
           fi
           umask 077
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          # sanity check without printing the key
+          if ! jq -e . "$RUNNER_TEMP/sa.json" >/dev/null 2>&1; then
+            echo "::error::The secret is not valid JSON (size $(wc -c < "$RUNNER_TEMP/sa.json") bytes) — it was probably cut or changed while copying."; exit 1; fi
+          echo "type=$(jq -r .type "$RUNNER_TEMP/sa.json") project=$(jq -r .project_id "$RUNNER_TEMP/sa.json") has_key=$(jq -r '.private_key|type' "$RUNNER_TEMP/sa.json") key_lines=$(jq -r '.private_key' "$RUNNER_TEMP/sa.json" | wc -l) email_domain=$(jq -r '.client_email|split("@")[1]' "$RUNNER_TEMP/sa.json")"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx --yes firebase-tools@13 deploy --only firestore:rules --project masareef-elbeit --non-interactive
+          npx --yes firebase-tools@13 deploy --debug --only firestore:rules --project masareef-elbeit --non-interactive
           rm -f "$RUNNER_TEMP/sa.json"
