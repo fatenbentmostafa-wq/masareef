@@ -320,8 +320,18 @@ details.cmd .sumq{margin-inline-start:auto;font-size:.8rem;color:var(--muted);wh
 .sp-row input.done{border-color:rgba(63,216,180,.6);color:var(--paid)}
 .sp-row .rv{grid-column:2;grid-row:1/3;text-align:left;font-weight:700}
 .sp-row .x{grid-column:2;justify-self:end;font:inherit;font-size:.74rem;color:var(--neg);background:none;border:0;padding:0}
-.sp-it{border-top:1px solid var(--line)}
-.sp-it:first-of-type{border-top:0}
+.sp-group{margin:0 0 14px}
+.sp-group>h2{display:flex;justify-content:space-between;align-items:baseline;margin:6px 4px 10px;font-size:1.02rem}
+.sp-group>h2 small{font-size:.8rem;color:var(--muted);font-weight:400}
+.sp-it{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px;--sc:var(--t1);--sc-s:var(--t1s)}
+.sp-it.s-commit{--sc:var(--t3);--sc-s:var(--t3s)} .sp-it.s-external{--sc:var(--t2);--sc-s:var(--t2s)}
+.sp-it>summary{background:var(--sc-s);padding:12px 14px!important;border-bottom:1px solid transparent}
+.sp-it[open]>summary{border-bottom-color:var(--line)}
+.sp-it .nm{color:var(--sc);font-family:var(--f-display)}
+.sp-it>summary .chev{color:var(--sc)}
+.sp-it .sp-subs{border-inline-start:0;margin:0;padding:4px 14px 12px}
+.sprow .ssave{height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--accent);color:#06231C;font:inherit;font-weight:700;font-size:.9rem}
+.sprow .ssave.ok{background:transparent;color:var(--paid);border:1px solid rgba(63,216,180,.5)}
 .sp-it>summary{list-style:none;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:11px 0;cursor:pointer}
 .sp-it>summary::-webkit-details-marker{display:none}
 .sp-it>summary .chev{width:16px;height:16px;transition:transform .2s;color:var(--muted)}
@@ -2266,7 +2276,7 @@ function renderOwed(){
     : `<div class="empty card">مفيش فلوس متسجلة. سجّل من فوق المبلغ وعند مين وتاريخ الاستحقاق.</div>`;
 }
 /* ---------- «اللي اتصرف»: money the admin hands an editor, and what the editor spent from it (separate from the month's own figures) ---------- */
-let spMonthK=null, spFor=null; const spOpen=new Set();
+let spMonthK=null, spFor=null; const spOpen=new Set(["ext"]);
 const spEditors=()=>(house&&house.emails||[]).filter(e=>roleOf(e)==="editor");
 function spBook(k,em,make){ const all=state.spent||(state.spent={}); const m=all[k]||(make?(all[k]={}):null); if(!m) return null; const b=m[em]||(make?(m[em]={tr:[],pay:{},ext:[]}):null); if(b&&!b.sub) b.sub={}; return b; }
 const spSum=a=>a.reduce((x,y)=>x+(+y||0),0);
@@ -2297,12 +2307,12 @@ function renderSpent(){
       <input class="sn" value="${esc(x.name||"")}" placeholder="اتدفع في إيه" aria-label="البند" ${ro?"readonly":""}>
       ${ro?"<span></span>":`<button type="button" class="sx" aria-label="حذف">×</button>`}
       <div class="sc"><input class="scost" type="number" inputmode="decimal" placeholder="المبلغ" value="${x.cost||""}" aria-label="المبلغ" ${ro?"readonly":""}>
-        <input class="sdate" type="date" value="${esc(x.date||"")}" aria-label="التاريخ" ${ro?"readonly":""}></div>
+        <input class="sdate" type="date" value="${esc(x.date||"")}" aria-label="التاريخ" ${ro?"readonly":""}>${ro?"":`<button type="button" class="ssave${x.name&&x.cost?" ok":""}">${x.name&&x.cost?"✓ اتحفظ":"حفظ"}</button>`}</div>
     </div>`;
   const subsOf=key=>((b.sub&&b.sub[key])||[]).slice().sort((a,c)=>String(a.date||"9").localeCompare(String(c.date||"9")));
-  const card=(key,name,plan)=>{ const got=spPaid(b,key), subs=subsOf(key), old=!subs.length&&got>0;
+  const card=(key,name,plan,cls)=>{ const got=spPaid(b,key), subs=subsOf(key), old=!subs.length&&got>0;
     const p=plan?Math.min(100,got/plan*100):(got?100:0);
-    return `<details class="sp-it" data-spit="${esc(key)}" ${spOpen.has(key)?"open":""}><summary>
+    return `<details class="sp-it ${cls}" data-spit="${esc(key)}" ${spOpen.has(key)?"open":""}><summary>
       <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
       <span class="nm">${esc(name)}</span><b class="got ${got>plan&&plan?"over":got&&got>=plan?"ok":""}">${got?money(got):"—"}</b>
       <span class="pl">المطلوب ${fmt(plan)}${subs.length?` · ${subs.length} ${subs.length===1?"بند":"بنود"}`:""}</span>
@@ -2313,13 +2323,16 @@ function renderSpent(){
   const its=spItemsFor(k), cs=spCommitsFor(k);
   const sb=spSum(its.map(i=>spPaid(b,"i:"+i.id))), sc=spSum(cs.map(c=>spPaid(b,"c:"+c.id))), se=spSum((b.ext||[]).map(x=>x.cost));
   const ext=(b.ext||[]).slice().sort((a,c)=>String(a.date||"9").localeCompare(String(c.date||"9")));
+  const extN=ext.length;
   $("#spSecs").innerHTML=`
-    <div class="card dc sp-sec"><h2>مصروفات أساسية <small>${money(sb)}</small></h2>${its.length?its.map(i=>card("i:"+i.id,i.name||"بند",AMT(i))).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`}</div>
-    <div class="card dc sp-sec"><h2>التزامات <small>${money(sc)}</small></h2>${cs.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0)).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`}</div>
-    <div class="card dc sp-sec"><h2>مصروفات خارجية <small>${money(se)}</small></h2>
-      ${ext.map(x=>subRow("ext",x)).join("")||`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`}
-      ${ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`}
-    </div>`;
+    <div class="sp-group"><h2>مصروفات أساسية <small>${money(sb)}</small></h2>${its.length?its.map(i=>card("i:"+i.id,i.name||"بند",AMT(i),"s-basic")).join(""):`<p class="dempty">مفيش بنود أساسية في ${monthName(k)}.</p>`}</div>
+    <div class="sp-group"><h2>التزامات <small>${money(sc)}</small></h2>${cs.length?cs.map(c=>card("c:"+c.id,c.name,+c.monthly||0,"s-commit")).join(""):`<p class="dempty">مفيش التزامات الشهر ده.</p>`}</div>
+    <div class="sp-group"><details class="sp-it s-external" data-spit="ext" ${spOpen.has("ext")?"open":""}><summary>
+      <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      <span class="nm">مصروفات خارجية</span><b class="got">${se?money(se):"—"}</b>
+      <span class="pl">${extN?`${extN} ${extN===1?"بند":"بنود"}`:"اللي اتصرف برا البنود"}</span></summary>
+      <div class="sp-subs">${ext.map(x=>subRow("ext",x)).join("")||`<p class="dempty">${ro?"لسه ماسجّلش مصروفات خارجية.":"سجّل هنا أي حاجة صرفتها برا البنود."}</p>`}
+      ${ro?"":`<button type="button" class="sp-add-row" data-spadd="ext">+ بند جديد</button>`}</div></details></div>`;
 }
 // server: houses/{id}/spent/{editorEmail} = {tr:{"YYYY-MM":[transfers]}, rec:{"YYYY-MM":{pay,ext}}}; the admin writes tr, the editor writes rec
 function spSave(part){
@@ -2363,6 +2376,10 @@ $("#tab-spent").addEventListener("click",e=>{
   const ad=e.target.closest("[data-spadd]");
   if(ad){ const key=ad.dataset.spadd, b=spBook(spMonthK,spFor,true), id=uid(); spList(b,key).push({id,name:"",cost:"",date:todayISO()}); if(key!=="ext") spOpen.add(key);
     renderSpent(); const r=document.querySelector(`.sprow[data-sid="${id}"] .sn`); if(r) r.focus(); return; }
+  const sv=e.target.closest(".sprow .ssave");
+  if(sv){ const r=sv.closest(".sprow"), b=spBook(spMonthK,spFor,true), it=spList(b,r.dataset.spsub).find(y=>y.id===r.dataset.sid);
+    if(!it||!String(it.name||"").trim()||!(+it.cost>0)){ toast("اكتب اتدفع في إيه والمبلغ الأول"); return; }
+    clearTimeout(spT); spSave("rec"); try{ document.activeElement&&document.activeElement.blur(); }catch(x){} renderSpent(); toast("اتحفظ ✓ "+it.name); return; }
   const x=e.target.closest(".sprow .sx");
   if(x){ const r=x.closest(".sprow"), key=r.dataset.spsub, b=spBook(spMonthK,spFor,true), l=spList(b,key), i=l.findIndex(y=>y.id===r.dataset.sid); if(i<0) return;
     const gone=l.splice(i,1)[0]; if(key!=="ext"&&b.pay) delete b.pay[key]; spSave("rec"); renderSpent();
@@ -2450,6 +2467,16 @@ try{ const r=localStorage.getItem(ROLE_KEY); if(r&&r!=="admin"&&!localStorage.ge
 /* ---------- native app (Capacitor) bridge ---------- */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const NP=n=>NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins[n]:null;
+/* keep the screen on while the app is open (native plugin if the APK has it, otherwise the Screen Wake Lock API) */
+let wakeLk=null;
+async function keepAwake(){
+  if(document.visibilityState!=="visible") return;
+  try{ const KA=NP("KeepAwake"); if(KA&&KA.keepAwake){ await KA.keepAwake(); return; } }catch(e){}
+  try{ if("wakeLock" in navigator&&!wakeLk){ wakeLk=await navigator.wakeLock.request("screen"); wakeLk.addEventListener("release",()=>{ wakeLk=null; }); } }catch(e){ wakeLk=null; }
+}
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") keepAwake(); });
+["click","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{ if(!wakeLk) keepAwake(); },{passive:true}));
+keepAwake();
 const b64Of=async data=>{ if(typeof data==="string"&&data.startsWith("data:")) return data.split(",")[1];
   const blob=data instanceof Blob?data:new Blob([data]); const u=await readUrl(blob); return u.split(",")[1]; };
 async function nativeShareFiles(list,title,text){ // list: [{name,data}] data = dataURL|Blob|string
@@ -2575,7 +2602,7 @@ async function connectHouse(u){
   attachBackend(dataColl,"متزامن ✓"); setTimeout(pushPendingFiles,1500);
   if(houseUnsub) houseUnsub();
   let privFor=null;
-  houseUnsub=ref.onSnapshot({includeMetadataChanges:true},d=>{ if(!d.exists&&!d.metadata.fromCache) return kickOut(); if(!d.exists) return; house={id:ref.id,...d.data()}; if(!(house.emails||[]).includes(myEmail())&&house.owner!==u.uid) return kickOut(); const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); setBlocked(house.owner!==u.uid&&!!(house.blocked&&house.blocked[myEmail()])); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} if(!d.metadata.fromCache||isAdmin()) setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); if(!viewAs) subscribeSpent(houseRef); } },err=>{ if(err&&err.code==="permission-denied") kickOut(); });
+  houseUnsub=ref.onSnapshot({includeMetadataChanges:true},d=>{ if(!d.exists&&!d.metadata.fromCache) return kickOut(); if(!d.exists) return; house={id:ref.id,...d.data()}; if(!(house.emails||[]).includes(myEmail())&&house.owner!==u.uid) return kickOut(); const fe=+house.forceExit||0; if(feSeen===null) feSeen=fe; else if(fe>feSeen){ feSeen=fe; if(!isAdmin()) return forceExitNow(); } renderHouse(); applyRole(); applyPermPreset(); applyNamePreset(); applyHideRules(); setBlocked(house.owner!==u.uid&&!!(house.blocked&&house.blocked[myEmail()])); try{ if(!viewAs) localStorage.setItem(ROLE_KEY,myRole()); }catch(e){} if(!d.metadata.fromCache||isAdmin()) setBoot(false); const k=myRole()+"|"+myEmail(); if(privFor!==k){ privFor=k; subscribePrivate(); if(!viewAs) subscribeSpent(houseRef); if(!viewAs&&myRole()==="editor"&&!startedOn){ startedOn=true; if(tab==="home"||tab==="settings") showTab("spent"); } } },err=>{ if(err&&err.code==="permission-denied") kickOut(); });
   renderAuthUI(); setTimeout(maybeAskBio,1500);
   houseRef=ref; subscribeHouseExtras(ref,u);
   $("#syncBar").classList.add("on"); $("#sbTitle").textContent="متزامن مع السيرفر"; 
@@ -3097,7 +3124,7 @@ document.addEventListener("click",async e=>{
 /* ---------- roles ---------- */
 const ROLE_N={admin:"مدير",editor:"محرر",viewer:"مشاهد"};
 let houseRef=null, members={}, events=[], locs=[], chat=[], extrasUnsub=[], feSeen=null;
-let viewAs=null;
+let viewAs=null, startedOn=false;
 const itemOkForView=i=>!viewAs||!(i&&i.priv&&i.priv.roles)||i.priv.roles.includes(viewAs.role);
 function renderPreviewBar(){
   let bar=document.getElementById("previewBar");
@@ -3935,6 +3962,7 @@ state.commits=normCommits(state.commits);
 state.savings=state.savings||[];
 state.owed=state.owed||[];
 resetForm();
+if(location.hash) history.replaceState(null,"",location.pathname+location.search); // every launch starts fresh, not on the last page
 applyRoute();
 initDb();
 cloudInit();
