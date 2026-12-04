@@ -2315,7 +2315,7 @@ function renderSpent(){
     return `<details class="sp-it ${cls}" data-spit="${esc(key)}" ${spOpen.has(key)?"open":""}><summary>
       <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
       <span class="nm">${esc(name)}</span><b class="got ${got>plan&&plan?"over":got&&got>=plan?"ok":""}">${got?money(got):"—"}</b>
-      <span class="pl">المطلوب ${fmt(plan)}${subs.length?` · ${subs.length} ${subs.length===1?"بند":"بنود"}`:""}</span>
+      <span class="pl">الإجمالي ${fmt(plan)}${subs.length?` · ${subs.length} ${subs.length===1?"بند":"بنود"}`:""}</span>
       <span class="pb"><i class="${got>plan&&plan?"over":""}" style="width:${p}%"></i></span></summary>
       <div class="sp-subs">${old?`<div class="sp-ro-v">اتسجل قبل كده: <b>${money(got)}</b></div>`:""}
         ${subs.map(x=>subRow(key,x)).join("")||(ro?`<p class="dempty">لسه ماسجّلش حاجة هنا.</p>`:"")}
