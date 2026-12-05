@@ -745,6 +745,13 @@ nav button[aria-selected=true]{color:var(--accent);font-weight:600}
 .perm td:first-child{text-align:right}
 .perm td:not(:first-child){color:var(--accent);font-weight:700}
 #houseCard{display:none!important}
+.up-tabs{position:sticky;top:var(--hdr-h,64px);z-index:5;display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:4px;padding:4px;margin:0 0 14px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+.up-tabs button{font:inherit;font-size:.8rem;font-weight:700;padding:10px 4px;border-radius:10px;border:0;background:transparent;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-tabs button[aria-selected=true]{background:var(--accent);color:#06231C}
+.up-panel{display:flex;flex-direction:column}
+.up-panel[hidden]{display:none}
+.up-danger{border-color:rgba(255,138,128,.35)}
+.up-danger .forcebtn{width:100%}
 header.ne #saveNow{display:none!important}
 .ro-banner{display:none}
 .ro-month .ro-banner{display:block;margin-bottom:12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(232,184,75,.4);background:rgba(232,184,75,.08);color:var(--ink);font-size:.9rem;line-height:1.6}
@@ -949,7 +956,6 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
 
     <div class="actrow">
       <button type="button" class="bigadd" id="homeNewMonth"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إضافة شهر جديد</button>
-      <button type="button" class="forcebtn" id="forceExitBtn" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 12H3M6 9l-3 3 3 3"/></svg>خروج إجباري لكل الأجهزة</button>
     </div>
   </section>
 
@@ -969,7 +975,7 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
     <div class="card syncbar" id="syncBar" hidden>
       <div class="sb-txt"><b id="sbTitle">مزامنة بين الموبايلات</b><span class="hint" id="sbSub">سجّل دخول بجوجل عشان داتاك تتحفظ على السيرفر وتظهر على أي موبايل.</span></div>
       <button type="button" class="btn-main" id="sbLogin"><svg viewBox="0 0 24 24"><path d="M7 17.5a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5 4 4 0 0 1-1 7.5z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg>دخول بجوجل</button>
-      <button type="button" id="sbMembers" hidden>المستخدمين والصلاحيات</button>
+      <button type="button" id="sbMembers" hidden style="display:none">المستخدمين والصلاحيات</button>
       <button type="button" class="linkbtn" id="sbUserLogin" hidden>أو ادخل باسم مستخدم وباسورد</button>
       <form class="ulog" id="ulForm" hidden autocomplete="on">
         <label class="f">اسم المستخدم<input type="text" id="ulUser" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required></label>
@@ -1115,6 +1121,12 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
   </section>
 
   <section id="tab-users" hidden>
+    <div class="up-tabs" role="tablist" aria-label="المستخدمين والصلاحيات">
+      <button type="button" role="tab" data-up="people" aria-selected="true">الأشخاص</button>
+      <button type="button" role="tab" data-up="pages" aria-selected="false">الصفحات</button>
+      <button type="button" role="tab" data-up="data" aria-selected="false">الشهور والالتزامات</button>
+    </div>
+    <div class="up-panel" data-upp="people">
     <div class="card dc" id="usrAddCard">
       <h2 class="cap">إضافة شخص</h2>
       <div class="usr-add" id="usrAdd">
@@ -1139,26 +1151,35 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
       <div id="usrList"></div>
       <p class="hint" style="margin:10px 0 0">«متصل» يعني البرنامج مفتوح عنده دلوقتي، وبيبقى «مش متصل» بعد ما يقفله بدقيقتين تقريبًا.</p>
     </div>
-  </section>
-
-  <section id="tab-access" hidden>
-    <div class="card dc" id="mvCard" style="order:3">
-      <h2>الشهور: مين يشوف إيه</h2>
-      <p class="hint" style="margin-top:0">علّم ✓ أو ✗ لكل جزء جوه صفحة «الشهور»، ولكل شهر لوحده. الشهر اللي عليه ✗ مش هيظهر له في الشهور ولا الملخص ولا المصاريف ولا الرئيسية. المدير بيشوف كل حاجة.</p>
-      <div class="pg-wrap"><table class="pg" id="mvGrid"></table></div>
+    <div class="card dc up-danger">
+      <h2>خروج إجباري</h2>
+      <p class="hint" style="margin-top:0">يخرّج كل المستخدمين من كل الأجهزة، وكل واحد يرجع يسجّل دخول من الأول.</p>
+      <button type="button" class="forcebtn" id="forceExitBtn" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 12H3M6 9l-3 3 3 3"/></svg>خروج إجباري لكل الأجهزة</button>
     </div>
-    <div class="card dc" id="cvCard" style="order:2">
-      <h2>ملخص الالتزامات: مين يشوف إيه</h2>
-      <p class="hint" style="margin-top:0">علّم ✓ أو ✗ لكل جزء جوه صفحة «ملخص الالتزامات»، ولكل التزام لوحده. بيتطبق على طول. المدير بيشوف كل حاجة.</p>
-      <div class="pg-wrap"><table class="pg" id="cvGrid"></table></div>
     </div>
-    <div class="card dc" style="order:1">
-      <h2>تحديد صلاحيات الوصول</h2>
+    <div class="up-panel" data-upp="pages" hidden>
+    <div class="card dc" id="pgCard">
+      <h2>كل صفحة: مين يشوفها ومين يعدّل فيها</h2>
       <p class="hint" style="margin-top:0">علّم ✓ أو ✗ قصاد كل صفحة: «يشوف» يعني الصفحة تظهر له، و«يعدّل» يعني يقدر يضيف ويغيّر فيها. التغيير بيتطبق على طول على كل الموبايلات.</p>
       <div class="pg-wrap"><table class="pg" id="permGrid"></table></div>
       <p class="pg-note">المدير بيشوف ويعدّل كل حاجة دايمًا. الصفحات اللي جنبها «عرض بس» مافيهاش تعديل أصلًا. ولو عايز تخبّي بند معيّن من المصاريف عن حد، استخدم زرار «👁» تحت البند نفسه.</p>
     </div>
+    </div>
+    <div class="up-panel" data-upp="data" hidden>
+    <div class="card dc" id="cvCard">
+      <h2>ملخص الالتزامات: مين يشوف إيه</h2>
+      <p class="hint" style="margin-top:0">علّم ✓ أو ✗ لكل جزء جوه صفحة «ملخص الالتزامات»، ولكل التزام لوحده. بيتطبق على طول. المدير بيشوف كل حاجة.</p>
+      <div class="pg-wrap"><table class="pg" id="cvGrid"></table></div>
+    </div>
+    <div class="card dc" id="mvCard">
+      <h2>الشهور: مين يشوف إيه</h2>
+      <p class="hint" style="margin-top:0">علّم ✓ أو ✗ لكل جزء جوه صفحة «الشهور»، ولكل شهر لوحده. الشهر اللي عليه ✗ مش هيظهر له في الشهور ولا الملخص ولا المصاريف ولا الرئيسية. المدير بيشوف كل حاجة.</p>
+      <div class="pg-wrap"><table class="pg" id="mvGrid"></table></div>
+    </div>
+    </div>
   </section>
+
+  <section id="tab-access" hidden></section>
 
   <section id="tab-capture" hidden>
     <div id="capReq"></div>
@@ -1398,8 +1419,6 @@ h2.cap{font-size:.8rem;letter-spacing:.06em;color:var(--muted);text-transform:up
     <button type="button" class="dr-it c-purple" data-dgo="data"><span class="di"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5"/><path d="M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12"/></svg></span><span>الداتا</span><svg class="i ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <button type="button" class="dr-it c-pink" data-dgo="savings"><span class="di"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 6 0 0 1 13-2l2-1v4l-1.5.5A7 6 0 0 1 15 17v2h-2.5v-1.2a8 8 0 0 1-2 0V19H8v-2.3A6 6 0 0 1 5 11z"/><circle cx="15" cy="10.5" r=".8"/></svg></span><span>المدخرات</span><svg class="i ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <button type="button" class="dr-it c-green" data-dgo="owed"><span class="di"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l4-4 4 3 6-6"/><path d="M14 5h3v3"/><path d="M4 20h16"/></svg></span><span>فلوس ليا برا</span><svg class="i ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <button type="button" class="dr-it c-gold adm" data-dgo="users"><span class="di"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.6.2 4.2 2 4.5 4.9"/></svg></span><span>المستخدمين</span><svg class="i ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <button type="button" class="dr-it c-gold adm" data-dgo="access"><span class="di"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg></span><span>تحديد صلاحيات الوصول</span><svg class="i ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <button type="button" class="dr-it c-teal" data-dgo="chat" id="drChat" hidden><span class="di"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 3z"/></svg></span><span>محادثة البيت</span></button>
     <button type="button" class="dr-it c-mint" data-dgo="capture" id="drCap" hidden><span class="di"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M5 19h14"/></svg></span><span id="drCapTxt">ابعت للمدير</span></button>
     <button type="button" class="dr-it c-gold adm" data-dgo="inbox"><span class="di"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5M5 6h14l2 7v5H3v-5z"/></svg></span><span>الوارد</span></button>
@@ -2869,6 +2888,8 @@ const PAGES={home:"مصاريف البيت",notifs:"الإشعارات",chat:"م
 let tab="home", cameFromHome=false;
 function applyRoute(){
   const h=location.hash.slice(1); let t=PAGES[h]&&h!=="home"?h:"home";
+  if(t==="access"){ t="users"; if(typeof setUpTab==="function") setUpTab("pages"); }
+  if(t==="users"&&house&&fbUser&&!isAdmin()){ t="home"; history.replaceState(null,"",location.pathname+location.search); } // users & permissions: admin only
   if(t!=="home"&&typeof canSee==="function"&&(!canSee(t)||(t==="inbox"&&typeof isAdmin==="function"&&!isAdmin()))){ t="home"; history.replaceState(null,"",location.pathname+location.search); setTimeout(()=>toast("الصفحة دي مش متاحة لك"),50); }
   if(t==="month"&&tab!=="month") closeSecs();
   tab=t;
@@ -2883,6 +2904,7 @@ function applyRoute(){
   renderAll(); window.scrollTo(0,0);
 }
 function showTab(t){
+  if(t==="access"){ t="users"; if(typeof setUpTab==="function") setUpTab("pages"); }
   if(t==="home"){ if(cameFromHome&&location.hash){ cameFromHome=false; history.back(); } else { location.hash=""; } return; }
   if(location.hash.slice(1)===t){ applyRoute(); return; }
   if(tab==="home"){ cameFromHome=true; location.hash=t; }
@@ -3388,7 +3410,7 @@ function applyRole(){
   { const an=adminName(); PAGES.capture="ابعت لـ "+an; if($("#tileCapTxt")) $("#tileCapTxt").textContent="ابعت لـ "+an; if($("#drCapTxt")) $("#drCapTxt").textContent="ابعت لـ "+an; if($("#capH2")) $("#capH2").textContent="ابعت فاتورة أو تسجيل لـ "+an; if($("#capHint")) $("#capHint").textContent="صوّر الفاتورة بنفسك أو سجّل بيانات الدفع، وهتتبعت لـ "+an+" يرتّبها في مكانها."; if(tab==="capture"&&$("#pageTitle")) $("#pageTitle").textContent=PAGES.capture; }
   // owner: remember owner email once (makes the owner explicit for everyone)
   if(house&&fbUser&&house.owner===fbUser.uid&&!house.ownerEmail&&houseRef){ houseRef.update({ownerEmail:myEmail()}).catch(()=>{}); }
-  renderDrawerFoot(); if(tab==="users") renderUsers(); if(tab==="access"){ renderPermGrid(); renderCvGrid(); renderMvGrid(); } applyCview(); if(tab==="months") renderMonths(); if(tab==="summary") renderSummary(); if(tab==="home") renderHome(); if(tab==="month") renderForm(); if(tab==="commits") renderCommits(); if(tab==="capture") renderCapture(); if(tab==="inbox") renderInbox(); if(tab==="chat") renderChat();
+  renderDrawerFoot(); if(tab==="users"){ renderUsers(); renderPermGrid(); renderCvGrid(); renderMvGrid(); } applyCview(); if(tab==="months") renderMonths(); if(tab==="summary") renderSummary(); if(tab==="home") renderHome(); if(tab==="month") renderForm(); if(tab==="commits") renderCommits(); if(tab==="capture") renderCapture(); if(tab==="inbox") renderInbox(); if(tab==="chat") renderChat();
 }
 document.addEventListener("submit",e=>{ const map={dForm:"data",svForm:"savings",owForm:"owed"}, id=e.target&&e.target.id; if(!(id in map)) return; if(!canEditP(map[id])){ e.preventDefault(); e.stopImmediatePropagation(); toast("مش متاح لك التعديل هنا"); } },true);
 function subscribeHouseExtras(ref,u){
@@ -3421,6 +3443,10 @@ function logEvent(t,title,body,go){
   const k=t+"|"+title; if(recentLogs[k]&&Date.now()-recentLogs[k]<10*60e3) return; recentLogs[k]=Date.now();
   houseRef.collection("events").add({t,title,body:body||"",go:go||"",by:fbUser.uid,email:myEmail(),name:fbUser.displayName||"",at:new Date().toISOString()}).catch(()=>{});
 }
+let upTab="people";
+function setUpTab(t){ upTab=t; document.querySelectorAll("#tab-users [data-up]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.up===t)));
+  document.querySelectorAll("#tab-users [data-upp]").forEach(p=>p.hidden=p.dataset.upp!==t); }
+document.addEventListener("click",e=>{ const b=e.target.closest("#tab-users [data-up]"); if(b){ setUpTab(b.dataset.up); window.scrollTo({top:0}); } });
 function renderUsers(){
   const L=$("#usrList");
   if(!house||!fbUser){ $("#usrCount").textContent="الأشخاص"; $("#usrHint").textContent="سجّل دخول الأول من الإعدادات، وبعدها تقدر تضيف أهل البيت."; L.innerHTML=""; $("#usrAddCard").hidden=true; return; }
@@ -4075,8 +4101,7 @@ function renderAllInner(fromSnap){
   if(tab==="spent") renderSpent();
   if(tab==="summary") renderSummary();
   if(tab==="notifs") renderNotifs();
-  if(tab==="users") renderUsers();
-  if(tab==="access"){ renderPermGrid(); renderCvGrid(); renderMvGrid(); }
+  if(tab==="users"){ renderUsers(); renderPermGrid(); renderCvGrid(); renderMvGrid(); }
   if(tab==="capture") renderCapture();
   if(tab==="inbox") renderInbox();
   if(tab==="chat") renderChat();
