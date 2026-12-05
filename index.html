@@ -2891,6 +2891,7 @@ function applyRoute(){
   if(t==="users"&&house&&fbUser&&!isAdmin()){ t="home"; history.replaceState(null,"",location.pathname+location.search); } // users & permissions: admin only
   if(t!=="home"&&typeof canSee==="function"&&(!canSee(t)||(t==="inbox"&&typeof isAdmin==="function"&&!isAdmin()))){ t="home"; history.replaceState(null,"",location.pathname+location.search); setTimeout(()=>toast("الصفحة دي مش متاحة لك"),50); }
   if(t==="month"&&tab!=="month") closeSecs();
+  if(t==="notifs"&&tab!=="notifs") setTimeout(nfOpened,0);
   tab=t;
   Object.keys(PAGES).forEach(x=>$("#tab-"+x).hidden=x!==t);
   $("#pageTitle").textContent=t==="home"?"":PAGES[t];
@@ -3885,7 +3886,7 @@ function nfRefresh(){
   const n=nfUnread(), bd=$("#bellBadge"), dr=$("#drBell");
   bd.hidden=!n; bd.textContent=n>99?"99+":n; if(dr){ dr.hidden=!n; dr.textContent=n>99?"99+":n; }
   $("#bellBtn").classList.toggle("has",!!n); $("#bellBtn").setAttribute("aria-label",n?`الإشعارات، ${n} جديد`:"الإشعارات");
-  if(tab==="notifs") renderNotifs();
+  if(tab==="notifs"&&!nfQuiet) renderNotifs();
 }
 const nfStamp=iso=>{ const d=new Date(iso); return isNaN(d)?"":d.toLocaleString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"}).replace(",",""); };
 function nfCard(x){
@@ -3901,7 +3902,11 @@ function renderNotifs(){
   if(!h) h=`<div class="nf-empty">مفيش إشعارات لسه.${fbUser?"":"<br>سجّل دخول بجوجل علشان تشوف مين ضاف أو عدّل في البيت."}</div>`;
   $("#nfList").innerHTML=h;
 }
-$("#nfReadAll").addEventListener("click",()=>{ const {alerts}=nfItems(); nf.seen=new Date().toISOString(); nf.read=[...new Set([...nf.read,...alerts.map(a=>a.id),...nf.local.map(l=>l.id)])]; nfSave(); nfRefresh(); renderNotifs(); });
+function nfMarkAllRead(){ const {alerts}=nfItems(); nf.seen=new Date().toISOString(); nf.read=[...new Set([...nf.read,...alerts.map(a=>a.id),...nf.local.map(l=>l.id)])]; nfSave(); }
+$("#nfReadAll").addEventListener("click",()=>{ nfMarkAllRead(); nfRefresh(); renderNotifs(); });
+// opening the bell = you've seen them: clear the badge right away, but keep this visit's «new» highlights on screen
+let nfQuiet=false;
+function nfOpened(){ renderNotifs(); if(viewAs||!nfUnread()) return; nfMarkAllRead(); nfQuiet=true; nfRefresh(); nfQuiet=false; $("#nfCount").innerHTML="كله اتقرا ✓"; $("#nfReadAll").disabled=true; }
 $("#nfList").addEventListener("click",e=>{
   const c=e.target.closest("[data-nf]"); if(!c) return;
   const id=c.dataset.nf, url=e.target.closest("[data-url]");
