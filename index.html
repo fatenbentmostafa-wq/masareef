@@ -3368,7 +3368,10 @@ const isAdmin=()=>myRole()==="admin";
 const CV_PARTS=[["tiles","المربعات اللي فوق (اتدفع / الباقي / مطلوب الشهر)"],["amt","المبالغ (القسط، المدفوع، الباقي، الإجمالي)"],["po","مواعيد ومبالغ القبض في الجمعيات"],["sch","بيانات الدفع شهر بشهر"]];
 const cvOf=r=>(house&&house.cview&&house.cview[r])||{};
 // a commitment is "name-hidden" when its linked expense item name is in the hidden list (locks the grid toggle)
-const cmtNameHidden=(r,c)=>!!c&&hiddenRolesFor(c.name).includes(r);
+// a commitment hides with its item on the month page: same name (loosely: spaces, أ/ا, ة/ه, ى/ي don't matter) or an item linked to it (house.cvLink, kept up to date by the admin)
+const looseName=x=>String(x||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u0652\u0640]/g,"").replace(/\s+/g,"");
+const cmtNameHidden=(r,c)=>{ if(!c) return false; const h=(house&&house.hideItems)||{}, n=looseName(c.name);
+  return (h[r]||[]).some(x=>looseName(x)===n)||((house&&house.cvLink&&house.cvLink[r])||[]).includes(c.id); };
 const cvAuto=(r,c)=>cmtNameHidden(r,c);
 // a commitment is hidden from a role by its item name, or by the admin's toggle in the grid
 const cmtHidden=(r,c)=>!!c&&(cmtNameHidden(r,c)||(cvOf(r).ids||[]).includes(c.id));
@@ -3393,7 +3396,7 @@ function applyCview(){ const r=myRole(), H=document.documentElement, hp=r==="adm
 function renderCvGrid(){ const admin=isAdmin();
   const cell=(r,kind,id)=>{ const on=!(cvOf(r)[kind]||[]).includes(id); return `<td class="gsep"><button type="button" class="pk ${on?"on":"off"}" ${admin?"":"disabled"} data-cvr="${r}" data-cvk="${kind}" data-cvi="${esc(id)}" aria-pressed="${on}">${on?"✓":"✗"}</button></td>`; };
   const autoCell=`<td class="gsep"><button type="button" class="pk off" disabled title="مخفي علشان البند بتاعه مخفي">✗</button></td>`;
-  const row=(lbl,kind,id)=>{ const c=kind==="ids"&&commitById(id); return `<tr><td>${lbl}${c&&(cvAuto("editor",c)||cvAuto("viewer",c))?'<small>🔒 مخفي مع البند بتاعه</small>':""}</td>${c&&cvAuto("editor",c)?autoCell:cell("editor",kind,id)}${c&&cvAuto("viewer",c)?autoCell:cell("viewer",kind,id)}</tr>`; };
+  const row=(lbl,kind,id)=>{ const c=kind==="ids"&&commitById(id); return `<tr><td>${lbl}${c&&(cvAuto("editor",c)||cvAuto("viewer",c))?'<small>🔒 مخفي علشان بنده مخفي في المصاريف</small>':""}</td>${c&&cvAuto("editor",c)?autoCell:cell("editor",kind,id)}${c&&cvAuto("viewer",c)?autoCell:cell("viewer",kind,id)}</tr>`; };
   $("#cvGrid").innerHTML=`<thead><tr><th>جوه الصفحة</th><th class="gsep">محرر يشوف</th><th class="gsep">مشاهد يشوف</th></tr></thead><tbody>`+
     CV_PARTS.map(([k,l])=>row(l,"parts",k)).join("")+
     (state.commits.length?`<tr><td colspan="3" class="pg-sub"><b>الالتزامات</b></td></tr>`+state.commits.map(c=>row(`${esc(c.name)}<small>${esc(c.type||"")}</small>`,"ids",c.id)).join(""):"")+`</tbody>`; }
@@ -3614,7 +3617,17 @@ function applyRulesToMonth(m){ let ch=false;
 let rulesTimer=null;
 function applyHideRules(){ if(!isAdmin()||!house||!fbUser||!pubMonths) return; clearTimeout(rulesTimer);
   rulesTimer=setTimeout(()=>{ let any=false; Object.entries(state.months).forEach(([k,m])=>{ if(applyRulesToMonth(m)){ any=true; if(drafts[k]&&!drafts[k].dirty){ delete drafts[k]; saveDrafts(); } schedule("m:"+k,200); } });
-    refreshPrivAllow(); if(any){ saveLocal(); renderAll(true); } },800); }
+    refreshPrivAllow(); syncCvLink(); if(any){ saveLocal(); renderAll(true); } },800); }
+// commitments whose linked item (cid) is hidden from a role on the month page → hide the commitment from that role too
+function syncCvLink(){ if(!isAdmin()||!house||!houseRef||viewAs) return;
+  const out={editor:[],viewer:[]};
+  Object.values(state.months).forEach(m=>(m.items||[]).forEach(it=>{ if(!it.cid) return;
+    HROLES.forEach(r=>{ const hid=hiddenRolesFor(it.name).includes(r)||(it.priv&&it.priv.roles&&!it.priv.roles.includes(r));
+      if(hid&&!out[r].includes(it.cid)) out[r].push(it.cid); }); }));
+  HROLES.forEach(r=>out[r].sort());
+  const cur=house.cvLink||{};
+  if(HROLES.some(r=>(cur[r]||[]).slice().sort().join()!==out[r].join())){ house.cvLink=out; houseRef.update({cvLink:out}).catch(()=>{}); if(tab==="users") renderCvGrid(); }
+}
 function refreshPrivAllow(){ const c=privColl(); if(!c||!isAdmin()) return;
   Object.entries(privDocs).forEach(([id,d])=>{ if(!d.roles) return; const a=allowOf({roles:d.roles}); if(a.slice().sort().join()!==(d.allow||[]).slice().sort().join()){ d.allow=a; c.doc(id).set(d).catch(()=>{}); } }); }
 function applyNamePreset(){ if(!isAdmin()||!houseRef||!house||house.namePreset==="haj1") return; const em=ownerEmail(); if(!em) return; const names={...(house.names||{})}; names[em]="الحج صاحب البيت"; houseRef.update({names,namePreset:"haj1"}).catch(()=>{}); }
