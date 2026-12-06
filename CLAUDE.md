@@ -58,6 +58,7 @@ Keep the previous version easy to restore (git history). For a big visual change
 - **Home dashboard**: turned OFF in v90 at Kareem's request (`adm=false` in `renderDash()`); everyone gets the classic tiles. Code kept for easy restore: `renderDash()` (cards: month ring, sections, months trend, commitments, biggest items; each card has `data-go` to its page) + compact shortcut tiles `.grid6.mini`.
 - **Saving a month** («إدخال», `#saveMonth`) opens the summary on that month.
 - **App lock**: fingerprint / face / phone PIN. Native uses `@capgo/capacitor-native-biometric` with `allowedBiometryTypes:[3,4,5,7]` (7 = device PIN); web uses WebAuthn.
+- **Hide amounts (👁 button)**: `HIDE`/`setHidden()` → `html.hide-money`; every amount shows the same «•••••» (`star()`), no hint of size. `maskInputs()` turns number boxes (income, item costs…) into read-only «•••••» text boxes (`data-masked`, real value in `data-real`); re-runs after every redraw (`renderAll` finally, wrapped `renderForm`, a MutationObserver, focusout) and re-hides a masked box whose value a redraw rewrote.
 - **Location log** for non-admin users is coarse (`enableHighAccuracy:false`) — high accuracy made one phone's Wi-Fi drop.
 
 ## Also

@@ -1490,7 +1490,7 @@ let HIDE=false;
 const NOLOCK_RELOAD=(function(){try{const t=+sessionStorage.getItem("masareef-nolock")||0;sessionStorage.removeItem("masareef-nolock");return Date.now()-t<20000}catch(e){return false}})();
 try{ if(localStorage.getItem("house-budget-lock")&&!(window.claude&&window.claude.use)&&!NOLOCK_RELOAD) document.documentElement.classList.add("locked"); }catch(e){}
 const fmtReal=n=>(Math.round((+n||0)*100)/100).toLocaleString("en-US");
-const star=t=>String(t).replace(/\d/g,"*");
+const star=t=>"•••••"; // hidden amounts: same dots everywhere, no hint of the size
 const fmt=n=>HIDE?star(fmtReal(n)):fmtReal(n);
 const money=n=>`<span class="num">${fmt(n)}</span><span class="cur">ج.م</span>`;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -2779,9 +2779,11 @@ try{ setHidden(localStorage.getItem("house-budget-hide")==="1"); }catch(e){}
 /* ---------- masking typed numbers while hidden ---------- */
 function maskInputs(){
   if(HIDE){
+    // a masked box whose value got rewritten by a redraw: take the new number and hide it again
+    document.querySelectorAll('input[data-masked]').forEach(el=>{ if(el.value!=="•••••"&&el!==document.activeElement){ el.dataset.real=el.value; el.value="•••••"; } });
     document.querySelectorAll('input[type="number"]').forEach(el=>{
       if(el.value===""||el===document.activeElement) return;
-      el.dataset.real=el.value; el.type="text"; el.value=star(fmtReal(el.value)); el.readOnly=true; el.dataset.masked="1";
+      el.dataset.real=el.value; el.type="text"; el.value="•••••"; el.readOnly=true; el.dataset.masked="1"; // fixed dots: no hint of how big the number is
     });
   } else {
     document.querySelectorAll('input[data-masked]').forEach(el=>{
@@ -2790,6 +2792,11 @@ function maskInputs(){
   }
 }
 document.addEventListener("click",e=>{ if(e.target.matches&&e.target.matches("input[data-masked]")) toast("دوس على العين 👁 فوق عشان تعدّل الأرقام"); });
+// anything drawn or typed while hiding is on gets hidden too (new rows, opened sections, data refreshed from the server)
+let maskT=null; const maskSoon=()=>{ if(!HIDE) return; clearTimeout(maskT); maskT=setTimeout(maskInputs,30); };
+new MutationObserver(maskSoon).observe(document.body,{childList:true,subtree:true});
+{ const _rf=renderForm; renderForm=function(){ const r=_rf.apply(this,arguments); maskInputs(); return r; }; }
+document.addEventListener("focusout",e=>{ if(HIDE&&e.target.matches&&e.target.matches('input[type="number"]')) maskSoon(); });
 document.addEventListener("submit",e=>{ if(HIDE&&e.target.querySelector("input[data-masked]")){ e.preventDefault(); e.stopImmediatePropagation(); toast("دوس على العين 👁 فوق الأول عشان تحفظ"); } },true);
 
 /* ---------- app lock (fingerprint / device PIN via WebAuthn) ---------- */
