@@ -112,14 +112,19 @@ service cloud.firestore {
     match /usernames/{name} {
       allow get: if true;
       allow list: if false;
-      allow create, update: if signedIn() && isAdmin(request.resource.data.house);
+      allow create: if signedIn() && isAdmin(request.resource.data.house);
+      // only the admin of the house that already owns this username, and it stays in that house
+      allow update: if signedIn() && isAdmin(resource.data.house)
+        && request.resource.data.house == resource.data.house;
       allow delete: if signedIn() && isAdmin(resource.data.house);
     }
 
     // Which house a username/password account belongs to (written by the admin when creating it).
     match /logins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if signedIn() && isAdmin(request.resource.data.house);
+      allow create: if signedIn() && isAdmin(request.resource.data.house);
+      allow update: if signedIn() && isAdmin(resource.data.house)
+        && request.resource.data.house == resource.data.house;
       allow delete: if signedIn() && isAdmin(resource.data.house);
     }
   }
